@@ -67,7 +67,7 @@ id2action_class = {
     0: 0, 1: 0, 2: 0, 3: 1, 4: 2,
 }
 
-
+#THis class contains dataset related code.
 class MineCraft(Dataset):
     def __init__(self, data_items, task_name='learn_to_ask', mode=None):
         self.inputs = []
