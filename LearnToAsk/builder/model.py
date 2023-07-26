@@ -78,7 +78,7 @@ class UtteranceEncoder(nn.Module):
                 m.bias.data.zero_()
                 nn.init.xavier_uniform_(m.weight)
 
-
+#change the CNN network to C3D (Ref: https://gist.github.com/albertomontesg/d8b21a179c1e6cca0480ebdf292c34d2)
 class WorldStateEncoderCNN(nn.Module):
     def __init__(self, config):
         super(WorldStateEncoderCNN, self).__init__()
@@ -109,7 +109,9 @@ class WorldStateEncoderCNN(nn.Module):
             world_repr = self.dropout(self.nonlinearity(conv(world_repr)))
         return world_repr.permute(0, 2, 3, 4, 1).view(-1, 1089, self.input_size)
 
-
+#Remove Cross attenstion layer to check the performance
+#Also replace the whole model with pre-trained transformers and 
+#few-shot learning methods
 class ActionDecoder(nn.Module):
     def __init__(self, config):
         super(ActionDecoder, self).__init__()
