@@ -1,12 +1,15 @@
 import math
-import torch, sys
+import sys
+import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
+
 sys.path.append('..')
 from utils import *
 
-color2id = {
+color2id: dict = {
     "orange": 0,
     "red": 1,
     "green": 2,
@@ -14,22 +17,64 @@ color2id = {
     "purple": 4,
     "yellow": 5
 }
-id2color = {v:k for k, v in color2id.items()}
+id2color: dict = {v: k for k, v in color2id.items()}
 
 
 class Builder(nn.Module):
     def __init__(self, config, vocabulary):
         super(Builder, self).__init__()
-        self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
-        self.decoder = ActionDecoder(config['decoder_config'])
+        self.encoder: UtteranceEncoder = UtteranceEncoder(
+            config["encoder_config"], vocabulary
+        )
+        self.decoder: ActionDecoder = ActionDecoder(
+            config['decoder_config']
+        )
 
-    def forward(self, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, location_mask=None, task_name='learn_to_ask'):
+    def forward(
+        self, 
+        encoder_inputs, 
+        grid_repr_inputs, 
+        action_repr_inputs, 
+        label, 
+        location_mask=None, 
+        task_name: str = 'learn_to_ask'
+    ) -> tuple:
+        """
+        Defines behavior for a forward pass.
+
+        Args:  
+            encoder_inputs
+            grid_repr_inputs
+            action_repr_inputs
+            label
+            location_mask
+            task_name
+
+        Returns
+            tuple
+        """
         dialogue_repr = self.encoder(encoder_inputs)
+
         if task_name == 'learn_to_ask':
-            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
+            loss, action_type_logits = self.decoder(
+                dialogue_repr, 
+                grid_repr_inputs, 
+                action_repr_inputs, 
+                label, 
+                location_mask, 
+                task_name
+            )
             return loss, action_type_logits
+
         else:
-            loss, acc, predicted_seq = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
+            loss, acc, predicted_seq = self.decoder(
+                dialogue_repr, 
+                grid_repr_inputs, 
+                action_repr_inputs, 
+                label, 
+                location_mask, 
+                task_name
+            )
             return loss, acc, predicted_seq
 
 
@@ -47,12 +92,20 @@ class UtteranceEncoder(nn.Module):
         self.mlp_input = self.rnn_hidden_size
         self.mlp_hidden = self.rnn_hidden_size
         self.word_embedding_size = vocabulary.embed_size
-
         self.embed_mapping = vocabulary.word_embeddings
+        
         if self.train_embeddings: 
             self.embed_mapping.weight.requires_grad = True
+
         self.embed_dropout = nn.Dropout(p=self.embed_dropout)
-        self.rnn = nn.GRU(self.word_embedding_size, self.rnn_hidden_size, self.num_hidden_layers, dropout=self.rnn_dropout, bidirectional=self.bidirectional, batch_first=True)
+        self.rnn = nn.GRU(
+            self.word_embedding_size, 
+            self.rnn_hidden_size, 
+            self.num_hidden_layers, 
+            dropout=self.rnn_dropout, 
+            bidirectional=self.bidirectional, 
+            batch_first=True
+        )
         self.init_weights()
 
     def forward(self, encoder_inputs):
@@ -77,6 +130,7 @@ class UtteranceEncoder(nn.Module):
             if isinstance(m, nn.Linear):
                 m.bias.data.zero_()
                 nn.init.xavier_uniform_(m.weight)
+
 
 #change the CNN network to C3D (Ref: https://gist.github.com/albertomontesg/d8b21a179c1e6cca0480ebdf292c34d2)
 class WorldStateEncoderCNN(nn.Module):
@@ -108,6 +162,7 @@ class WorldStateEncoderCNN(nn.Module):
         for i, conv in enumerate(self.conv_layers): 
             world_repr = self.dropout(self.nonlinearity(conv(world_repr)))
         return world_repr.permute(0, 2, 3, 4, 1).view(-1, 1089, self.input_size)
+
 
 #Remove Cross attenstion layer to check the performance
 #Also replace the whole model with pre-trained transformers and 
