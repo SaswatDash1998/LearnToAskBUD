@@ -17,7 +17,7 @@ from builder.dataloader import BuilderDataset, RawInputs
 from builder.vocab import Vocabulary
 from builder.model import Builder
 from builder.utils_builder import evaluate_metrics
-from train import MineCraft, computer_acc_each_type
+from train import MineCraft, compute_acc_each_type
 from utils import *
 
 
@@ -108,7 +108,7 @@ def main(args: argparse.Namespace, config: list) -> None:
                 )
                 ground_truth_seq.extend(labels.tolist())
             
-            each_type_acc: tuple = computer_acc_each_type(
+            each_type_acc: tuple = compute_acc_each_type(
                 predicted_seq, 
                 ground_truth_seq
             )
@@ -197,7 +197,7 @@ def main(args: argparse.Namespace, config: list) -> None:
                     id2action_class[labels[0, 0, 1].item()]
                 )
 
-            each_type_acc: tuple = computer_acc_each_type(
+            each_type_acc: tuple = compute_acc_each_type(
                 predicted_action_type_seq, oracle_action_type_seq
             )
             (val_action_precision, val_action_recall, 

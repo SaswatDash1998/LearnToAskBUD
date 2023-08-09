@@ -61,7 +61,7 @@ def count_parameters(model: UtteranceEncoder | ActionDecoder) -> int:
     return total_params
 
 
-def computer_acc_each_type(predicted_seq: list, ground_truth_seq: list) -> tuple:
+def compute_acc_each_type(predicted_seq: list, ground_truth_seq: list) -> tuple:
     """
     Args:
         predicted_seq (list)
@@ -478,7 +478,7 @@ def main(args: argparse.Namespace, config: dict) -> None:
                         id2action_class[labels[0, 0, 1].item()]
                     )
 
-                each_type_acc: tuple = computer_acc_each_type(
+                each_type_acc: tuple = compute_acc_each_type(
                     predicted_action_type_seq, oracle_action_type_seq
                 )
                 (val_action_precision, val_action_recall, 
@@ -622,7 +622,7 @@ def main(args: argparse.Namespace, config: dict) -> None:
                     )
                     ground_truth_seq.extend(labels.tolist())
                 
-                each_type_acc = computer_acc_each_type(
+                each_type_acc = compute_acc_each_type(
                     predicted_seq, ground_truth_seq
                 )
                 valid_loss /= valid_total_actions
