@@ -46,25 +46,6 @@ def is_feasible_action(
 		return True
 
 
-def get_feasibility_bool_mask(built_config: list) -> list:
-	"""
-	Given a built config, creates a bool mask in the form of an array,
-	representing the feasibility of a certain action label.
-
-	Args:
-		built_config (list)
-
-	Returns:
-		list: bool mask array
-	"""
-	bool_mask: list = []
-
-	for action_label in range(7 * 11 * 9 * 11):
-		bool_mask.append(is_feasible_action(built_config, action_label))
-
-	return bool_mask
-
-
 def update_built_config(
 	built_config_post_last_action: list, 
 	new_action_label: str

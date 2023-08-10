@@ -33,15 +33,6 @@ class BuilderActionExample():
 		self.prev_config: list[dict] | None = prev_config
 		self.action_history: list[BuilderAction] | None = action_history
 
-	def is_action(self) -> bool:
-		"""
-		Determines if the action is a BuilderAction.
-
-		Returns:
-			bool: true if BuilderAction, false if not
-		"""
-		return isinstance(self.action, BuilderAction)
-
 	def is_stop_token(self) -> bool:
 		"""
 		Determines if the action is a stop token.
@@ -336,58 +327,6 @@ class Logger(object):
 		pass
 
 
-class EncoderContext:
-	"""
-	Output of an encoder set up for use in a corresponding decoder
-		- decoder_hidden, decoder_input_concat, etc. point to various ways of 
-		  conditioning the decoder on the encoder's output
-		- Each is initialized appropriately with the the encoder's output so 
-		  as to be used in the decoder
-	"""
-	def __init__(
-		self, 
-		decoder_hidden=None, 
-		decoder_input_concat=None, 
-		decoder_hidden_concat=None, 
-		decoder_input_t0=None, 
-		attn_vec=None
-	):
-		self.decoder_hidden = decoder_hidden
-		self.decoder_input_concat = decoder_input_concat
-		self.decoder_hidden_concat = decoder_hidden_concat
-		self.decoder_input_t0 = decoder_input_t0
-		self.attn_vec = attn_vec
-
-
-def take_last_hidden(
-	hidden, 
-	num_hidden_layers: int, 
-	bidirectional: int, 
-	batch_size: int, 
-	rnn_hidden_size: int
-):
-	"""
-	Args:
-		hidden: raw hidden returned from RNN
-		num_hidden_layers (int)
-		bidirectional (int)
-		batch_size (int)
-		rnn_hidden_size (int)
-
-	Returns:
-		reshape and take only last layer's hidden state
-	"""
-	# (num_layers, num_directions, batch, hidden_size)
-	hidden = hidden.view(
-		num_hidden_layers, bidirectional, batch_size, rnn_hidden_size
-	)
-
-	# hidden: (num_directions, batch, hidden_size)
-	hidden = hidden[-1] 
-
-	return hidden
-
-
 def get_logfiles(data_path: str, split: str | None = None) -> list:
 	"""
 	Gets all CwC observation files along without the corresponding gold config. 
@@ -564,22 +503,6 @@ def reformat(block: dict) -> dict[str, float]:
 	}
 
 
-def to_var(x, volatile: bool = False) -> Variable:
-	"""
-	Returns an input as a torch Variable, cuda-enabled if available.
-
-	Args:
-		x
-		volatile (bool)
-
-	Returns:
-		Variable
-	"""
-	if torch.cuda.is_available():
-		x = x.cuda()
-	return Variable(x, volatile=volatile)
-
-
 def timestamp() -> str:
 	"""
 	Simple timestamp marker for logging.
@@ -588,23 +511,6 @@ def timestamp() -> str:
 		str: timestamp marker
 	"""
 	return f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}]"
-
-
-def print_dir(path: str, n: int) -> str:
-	"""
-	Given a file path and an integer, returns a formatted string with the 
-	path's directory. 
-
-	Args:
-		path (str): file pathway
-		n (int): number of characters to be removed
-
-	Returns:
-		str: formatted string with path directory
-	"""
-	path: AnyStr = os.path.abspath(path).split("/")
-
-	return "/".join(path[len(path) - n:])
 
 
 def tokenize(utterance: str) -> tuple[list, set]:
@@ -654,78 +560,6 @@ def tokenize(utterance: str) -> tuple[list, set]:
 	return nltk.tokenize.word_tokenize(fixed.strip()), modified_tokens
 
 
-def get_config_params(config_file: str) -> tuple[list, dict]:
-	"""
-	Gets the contents and paramaters of the input config file.
-
-	Args:
-		config_file (str): pathway to config file
-
-	Returns:
-		tuple[list, dict]: content and parameters
-	"""
-	with open(config_file, 'r') as f:
-		config_content: AnyStr = f.read()
-
-	config_params: dict = {}
-	ignore_params: list = [
-		'model_path', 'data_dir', 'log_step', 'epochs', 
-		'stop_after_n', 'num_workers', 'seed', 'suppress_logs'
-	]
-
-	for line in config_content.split('\n'):
-		if len(line.split()) != 2:
-			continue
-
-		(param, value) = line.split()
-
-		if not any(ignore_param in param for ignore_param in ignore_params):
-			config_params[param] = parse_value(value)
-
-	return config_content, config_params
-
-
-def parse_value(value: str) -> Any:
-	"""
-	Given a value, tries various tests to determine the best type to convert
-	it into, then returns that converted value.
-
-	Args:
-		value (str)
-
-	Returns:
-		Any: either None, int, float, bool, or str
-	"""
-	if value == 'None':
-		return None
-
-	try:
-		return int(value)
-
-	except ValueError:
-		try:
-			return float(value)
-
-		except ValueError:
-			if value.lower() == 'true' or value.lower() == 'false':
-				return str2bool(value)
-
-			return value
-
-
-def str2bool(v: str) -> bool:
-	"""
-	Converts a string to a bool.
-
-	Args:
-		v (str): string representation of a boolean value
-
-	Returns:
-		bool: converted version of the input value
-	"""
-	return v.lower() == "true"
-
-
 def load_pkl_data(filename: str) -> Any:
 	"""
 	Loads then returns the contents of a pickle file given its file name.
@@ -757,7 +591,27 @@ def save_pkl_data(filename: str, data: Any, protocol: int | None = 3) -> None:
 		print(f"Saved data to '{os.path.realpath(f.name)}'")
 
 
-def get_perspective_coordinates(x, y, z, yaw, pitch):
+def get_perspective_coordinates(
+	x: int, 
+	y: int, 
+	z: int, 
+	yaw: int, 
+	pitch: int
+) -> tuple:
+	"""
+	Given the coordinate inputs and associated yaw and pitch values, returns
+	final transformed versions of x, y, and z.
+
+	Args:
+		x (int)
+		y (int)
+		z (int)
+		yaw (int)
+		pitch (int)
+
+	Returns:
+		tuple: finalized x, y, and z
+	"""
 	# construct vector
 	v: matrix = np.matrix(f'{x}; {y}; {z}')
 
@@ -821,72 +675,8 @@ def get_perspective_coord_repr(builder_position: dict) -> np.ndarray:
 	return np.stack([px, py, pz])
 
 
-def add_action_type(action: dict, placement_or_removal: str) -> dict:
-	"""
-	Given an action dict, adds a desired action, then returns the dict.
-
-	Args:
-		action (dict)
-		placement_or_removal (str)
-
-	Returns:
-		dict
-	"""
-	assert placement_or_removal in ["placement", "removal"]
-
-	action_copy: dict = copy.deepcopy(action)
-	action_copy["action_type"] = placement_or_removal
-
-	return action_copy
-
-
 architect_prefix: str = "<Architect> "
 builder_prefix: str = "<Builder> "
-
-
-def get_data_splits(args: argparse.Namespace) -> None:
-	"""
-	Writes a file containing the train-val-test splits at the config level.
-
-	Args:
-		args (argparse.Namespace)
-	"""
-	# utils
-	# TODO: import from another repo
-	warmup_configs_blacklist: list = ["C3", "C17", "C32", "C38"]
-
-	# gets all gold configs
-	gold_configs: list = []
-
-	for gold_config_xml_file in glob(f'{args.gold_configs_dir}/*.xml'):
-		gold_config: list = gold_config_xml_file.split("/")[-1][:-4]
-		gold_configs.append(gold_config)
-
-	# filters out warmup ones
-	gold_configs: list = list(
-		filter(lambda x: x not in warmup_configs_blacklist, gold_configs)
-	)
-
-	# split; default is 0.75:0.25
-	train_test_split: list = tt_split(gold_configs, random_state=args.seed)
-
-	train_configs = train_test_split[0]
-	test_configs = train_test_split[1]
-
-	train_val_split: list = tt_split(train_configs, random_state=args.seed)
-
-	train_configs = train_val_split[0]
-	val_configs = train_val_split[1]
-
-	# writes split to file
-	splits: dict = {
-		"train": train_configs,
-		"val": val_configs,
-		"test": test_configs
-	}
-
-	with open(f"{args.data_path}/splits.json", "w") as file:
-		json.dump(splits, file)
 
 
 def get_augmented_data_splits(

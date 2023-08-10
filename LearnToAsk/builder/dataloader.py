@@ -613,38 +613,6 @@ class BuilderDataset(Dataset):
             location_mask
         )
 
-    def collate_fn(self, data: Any) -> tuple:
-        # NOTE: assumes batch size = 1
-        prev_utterances, dec_inputs_1, dec_inputs_2, dec_outputs, raw_inputs = zip(*data)
-
-        def merge_text(sequences):
-            lengths = [len(seq) for seq in sequences]
-            padded_seqs = torch.zeros(len(sequences), max(lengths)).long()
-            for i, seq in enumerate(sequences):
-                end = lengths[i]
-                padded_seqs[i, :end] = seq[:end]
-            return padded_seqs, lengths
-
-        # prev_utterances = torch.stack(prev_utterances)
-        prev_utterances, prev_utterances_lengths = merge_text(prev_utterances)
-        dec_inputs_1 = torch.stack(dec_inputs_1) ## stack list of batches to an array
-        dec_inputs_2 = torch.stack(dec_inputs_2)
-        dec_outputs = torch.stack(dec_outputs)
-
-        return (
-            EncoderInputs(prev_utterances, prev_utterances_lengths),
-            dec_inputs_1,
-            dec_inputs_2,
-            dec_outputs,
-            raw_inputs[0]
-        )
-
-
-class EncoderInputs:
-    def __init__(self, prev_utterances, prev_utterances_lengths):
-        self.prev_utterances = prev_utterances # previous utterances
-        self.prev_utterances_lengths = prev_utterances_lengths
-
 
 class RawInputs:
     def __init__(

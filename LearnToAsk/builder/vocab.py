@@ -133,7 +133,8 @@ class Vocabulary(object):
 
 	def get_dataset_properties(self) -> None:
 		"""
-		Description
+		Gets dataset properties per split specification (train, test, val), 
+		fixes tokenizations where necessary, stores word counts per word.
 		"""
 		jsons: list = get_logfiles(self.data_path, split='train')
 
@@ -142,7 +143,7 @@ class Vocabulary(object):
 			jsons += get_logfiles(self.data_path, split='val') 
 			jsons += get_logfiles(self.data_path, split='test')
 
-		fixed_tokenizations = set()
+		fixed_tokenizations: set = set()
 
 		# computes word counts for all tokens in training dataset
 		for i in range(len(jsons)):
@@ -155,13 +156,13 @@ class Vocabulary(object):
 								else "Builder")
 
 				if speaker == "Architect":
-					# Skip over architect if only want builder utterances
+					# Skips over architect if only want builder utterances
 					if self.builder_utterances_only:
 						continue
 					else:
 						utterance: str = line[len(architect_prefix):]
 				else:
-					# Include builder if either flag is on
+					# Includes builder if either flag is on
 					if self.add_builder_utterances or self.builder_utterances_only:
 						utterance: str = line[len(builder_prefix):]
 					else:
@@ -182,7 +183,7 @@ class Vocabulary(object):
 
 	def init_vectors(self) -> None:
 		"""
-		Description
+		Initializes word vectors.
 		"""
 		embed_size: int = self.embed_size
 
@@ -228,7 +229,7 @@ class Vocabulary(object):
 
 	def load_vectors(self) -> None:
 		"""
-		Description
+		Loads word embedding vectors.
 		"""
 		vector_filename: str = self.vector_filename
 		print(f"\nLoading word embedding vectors from {vector_filename}...")
@@ -237,8 +238,11 @@ class Vocabulary(object):
 		threshold: int = self.threshold
 
 		f: None = None
-		if vector_filename.endswith('.gz'): # TODO: this doesn't work. fix loading of word2vec pretrained model
+
+		# TODO: this doesn't work. fix loading of word2vec pretrained model
+		if vector_filename.endswith('.gz'): 
 			f = gzip.open(vector_filename, 'rt')
+
 		else:
 			f = open(vector_filename, 'r')
 
@@ -295,36 +299,43 @@ class Vocabulary(object):
 				bucket as there are no rare words...")
 			self.add_unk(np.random.rand(1, embed_size))
 
-	def add_unk(self, avg_vector) -> None:
+	def add_unk(self, avg_vector: np.ndarray) -> None:
 		"""
-		Description
+		Adds unkown tokens.
+
+		Args:
+			avg_vector (np.ndarray)
 		"""
 		self.word_vectors = np.concatenate((self.word_vectors, avg_vector), 0)
 		self.add_word('<unk>')
 
 	def add_oov_vectors(self) -> None:
 		"""
-		Description
+		Adds OOV words, which are words above the rare word threshold that do 
+		not have pretrained embeddings.
 		"""
 		print("\nAdding OOV vectors ...")
 
 		threshold: int = self.threshold
 		embed_size: int = self.embed_size
 
-		# adds words above the rare word threshold, but do not have pretrained 
+		# adds words above the rare word threshold, but do not have pretrained
 		# embeddings, as OOV random vectors
 		for utterance in self.tokenized_data:
 			for word in utterance:
-				if word not in self.word2idx and self.word_counts[word] >= threshold:
+				if (word not in self.word2idx and 
+					self.word_counts[word] >= threshold):
 					self.word_vectors = np.concatenate(
-						(self.word_vectors, np.random.rand(1, embed_size)), 0
+						(self.word_vectors, 
+						np.random.rand(1, embed_size)), 0
 					)
 					self.add_word(word)
 					self.oov_words.add(word)
 
 	def print_vocab_statistics(self) -> None:
 		"""
-		Description
+		Prints vocabulary statistics to the console after computing the number 
+		of word types and tokens for rare words, OOV words, and unknown words.
 		"""
 		# compute number of rare word types and tokens
 		rare_words: int = 0
@@ -404,24 +415,34 @@ class Vocabulary(object):
 
 	def __str__(self) -> None:
 		"""
-		Prints vocabulary in human-readable form.
+		Returns vocabulary in human-readable form.
 		"""
 		vocabulary: str = ""
 
 		for key in self.idx2word.keys():
-			vocabulary += str(key) + ": " + self.idx2word[key] + "\n"
+			vocabulary += f"{str(key)}: {self.idx2word[key]}\n"
 
 		return vocabulary
 
 
 def write_train_word_counts(
 	vocab_path: str, word_counts: dict, oov_words: list, threshold: int
-):
+) -> None:
+	"""
+	Writes the train word counts to a .txt file at a specified location.
+
+	Args:
+		vocab_path (str)
+		word_counts (dict)
+		oov_words (list)
+		threshold (int)
+	"""
 	sorted_word_counts: list = sorted(
 		word_counts.items(), key=lambda k_v: k_v[1], reverse=True
 	)
 
-	with open(os.path.join('../vocabulary', vocab_path, 'word_counts.txt'), 'w') as f:
+	with open(os.path.join('../vocabulary', 
+			  vocab_path, 'word_counts.txt'), 'w') as f:
 		for key, value in sorted_word_counts:
 			suffix: str = ('unk' if value < threshold 
 						   else 'oov' if key in oov_words else '')
@@ -433,7 +454,7 @@ def write_train_word_counts(
 
 def main(args: argparse.Namespace) -> None:
 	"""
-	Creates a vocabulary according to specified arguments and saves it to disk.
+	Creates a vocabulary according to specified arguments and saves to disk.
 
 	Args:
 		args (argparse.Namespace): defined for terminal use

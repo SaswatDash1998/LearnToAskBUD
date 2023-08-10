@@ -285,18 +285,6 @@ class CwCDataset(Dataset):
 
 		self.augmentation_factor: int = 0
 
-	def get_sample(self, idx: int) -> str:
-		"""
-		Returns one data sample (utterance) in tokenized form.
-
-		Args:
-			idx (int): index of desired utterance
-
-		Returns:
-			str: desired tokenized utterance
-		"""
-		return self.samples[idx]
-
 	def process_samples(
 		self, 
 		lower: bool, 
@@ -749,26 +737,6 @@ class CwCDataset(Dataset):
 		"""
 		return len(self.samples)
 
-	def get_data_loader(
-		self, batch_size: int = 1, 
-		shuffle: bool = True, num_workers: int = 1
-	) -> DataLoader:
-		"""
-		Returns a DataLoader object.
-
-		Args:
-			batch_size (int)
-			shuffle (bool)
-			num_workers (int)
-
-		Returns:
-			DataLoader
-		"""
-		return DataLoader(
-			dataset=self, batch_size=batch_size, shuffle=shuffle, 
-			num_workers=num_workers, collate_fn=self.collate_fn
-		)
-
 # UTILS
 
 class Region:
@@ -846,38 +814,6 @@ def sample_strictly(grouped_aug_samples: list, num_samples: int) -> list:
 			sampled.append(sample)
 
 	return sampled
-
-
-def discretize_yaw(yaw: int) -> int:
-    """
-    Discretize a yaw angle into the 4 canonical yaw angles/directions.
-
-	Args:
-		yaw (int)
-
-	Returns:
-		int: canonical yaw angle/direction based on the normalized input
-    """
-    # normalizes to [0, 360]
-    if yaw < 0:
-        yaw_normalized: int = 360 + yaw
-	
-    else:
-        yaw_normalized: int = yaw
-
-    # discretizes
-    if ((yaw_normalized >= 270 + 45 and yaw_normalized <= 360) or 
-		(yaw_normalized >= 0 and yaw_normalized < 0 + 45)):
-        return 0
-
-    elif yaw_normalized >= 0 + 45 and yaw_normalized < 90 + 45:
-        return 90
-
-    elif yaw_normalized >= 90 + 45 and yaw_normalized < 180 + 45:
-        return 180
-
-    else:
-        return -90
 
 
 def remove_empty_states(observations: dict) -> list: 
