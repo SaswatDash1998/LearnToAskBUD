@@ -570,7 +570,9 @@ def main(args: argparse.Namespace, config: dict) -> None:
                 loss.backward()
                 optimizer.step()
                 train_loss += loss
-                correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
+                correct_batch = (
+                    torch.argmax(action_type_logits.cpu(), dim=-1) == labels
+                ).sum()
                 correct += correct_batch.item()
                 total_actions += len(labels)
             
