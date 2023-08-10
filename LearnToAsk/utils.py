@@ -866,8 +866,6 @@ if __name__ == "__main__":
 
 	initialize_rngs(args.seed, torch.cuda.is_available())
 
-	# get_data_splits(args)
-
 	get_augmented_data_splits(
 		os.path.join(args.aug_data_dir, "logs"),
 		os.path.join(args.aug_data_dir, "gold-configurations"),

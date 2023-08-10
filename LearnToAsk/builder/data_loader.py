@@ -26,6 +26,10 @@ from builder.diff import diff, get_diff, build_region_specs, dict_to_tuple, \
 	is_feasible_next_placement
 from builder.utils_builder import is_an_id, split_line
 from utils import *
+from utils import get_builder_position, get_built_config, \
+	get_logfiles_with_gold_config, get_perspective_coord_repr, load_pkl_data, \
+		reformat, save_pkl_data, timestamp, tokenize
+from utils import BuilderAction, BuilderActionExample
 
 # MAIN CLASSES
 

@@ -10,15 +10,15 @@ import torch.optim as optim
 
 from prettytable import PrettyTable
 from tensorboardX import SummaryWriter
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 
 from builder.dataloader import BuilderDataset, RawInputs
-from builder.vocab import Vocabulary
 from builder.model import Builder
 from builder.utils_builder import evaluate_metrics
-from train import MineCraft, compute_acc_each_type
-from utils import *
+from builder.vocab import Vocabulary
+from train import compute_acc_each_type
+from train import MineCraft
 
 
 id2action_class: dict = {

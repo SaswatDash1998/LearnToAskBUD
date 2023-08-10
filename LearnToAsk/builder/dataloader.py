@@ -1,20 +1,21 @@
 import argparse
 import numpy as np
-import os, sys
+import os
 import pickle
+import sys
 import torch
 import tqdm
 
 from torch.functional import Tensor
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import DataLoader, Dataset
 
 sys.path.append('..')
 from builder.data_loader import BuilderActionExample, Region
 from builder.vocab import Vocabulary
 from builder.utils_builder import get_feasibile_location
-
-from utils import type2id, load_pkl_data, x_min, x_max, y_min, y_max, z_min, \
-    z_max, BuilderAction, f2, stop_action_label
+from utils import f2, load_pkl_data, stop_action_label, type2id, x_max, \
+    x_min, y_max, y_min, z_max, z_min
+from utils import BuilderAction
 
 
 color2id: dict = {

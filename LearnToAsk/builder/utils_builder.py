@@ -1,9 +1,9 @@
 import copy
 import re
 
-from builder.decoding import update_built_config, is_feasible_action, \
-    update_action_history
-from builder.diff import diff, get_diff, dict_to_tuple
+from builder.decoding import is_feasible_action, update_action_history, \
+    update_built_config
+from builder.diff import dict_to_tuple, diff, get_diff
 from utils import action_label2action_repr
 from utils import BuilderActionExample
 

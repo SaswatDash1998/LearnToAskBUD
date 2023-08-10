@@ -5,7 +5,8 @@ import torch.nn as nn
 
 sys.path.append('..')
 from builder.diff import is_feasible_next_placement
-from utils import *
+from utils import details2struct, is_feasible_next_removal, label2details
+from utils import BuilderActionExample
 
 
 def is_feasible_action(

@@ -10,14 +10,13 @@ import torch.optim as optim
 
 from prettytable import PrettyTable
 from tensorboardX import SummaryWriter
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 
 from builder.dataloader import BuilderDataset, RawInputs
 from builder.model import Builder
 from builder.utils_builder import evaluate_metrics
 from builder.vocab import Vocabulary
-from utils import *
 
 
 def seed_torch(seed: int) -> None:

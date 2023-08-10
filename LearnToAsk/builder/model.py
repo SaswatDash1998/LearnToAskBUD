@@ -6,8 +6,6 @@ import torch.nn.functional as F
 
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
-sys.path.append('..')
-from utils import *
 
 color2id: dict = {
     "orange": 0,
