@@ -21,7 +21,6 @@ An intelligent agent should not only understand and execute the instructor's req
 </p>
 
 ## Code and Dataset
-- `CollaborativeBuilding`: Codes for collaborative building task;
 - `LearnToAsk`: Codes for learning to ask task and joint learning task;
 - `builder_utterance_labels.json`: Annotations of all builder utterances. Please ignore `builder_utterance_labels.txt`, which is our draft version.
 - The raw dataset `Minecraft Dialogue Corpus` is from the [repository](https://github.com/prashant-jayan21/minecraft-bap-models#raw-data).
@@ -33,13 +32,13 @@ unzip data.zip
 cd data
 wget https://nlp.stanford.edu/data/glove.42B.300d.zip
 unzip glove.42B.300d.zip
-cd ../CollaborativeBuilding/builder
+cd ../LearnToAsk/builder
 python vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --add_builder_utterances
 cd ../..
 ```
 
 ### 2. Code
-Please run codes in `CollaborativeBuilding` and `LearnToAsk` for Collaborative Building task and Learning to Ask task respectively.
+Please run codes in `LearnToAsk` for Learning to Ask task.
 
 ## Citation
 Please cite our work if it is helpful.

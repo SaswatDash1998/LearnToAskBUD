@@ -15,7 +15,7 @@ from tqdm import tqdm
 
 from builder.dataloader import BuilderDataset, RawInputs
 from builder.model import Builder
-from builder.utils_builder import evaluate_metrics
+from builder.utils_builder import display_evaluation, evaluate_metrics
 from builder.vocab import Vocabulary
 
 
@@ -350,6 +350,11 @@ def main(args: argparse.Namespace, config: dict) -> None:
         train_config["beta2"])
     )
 
+    total_train_accuracy: list = []
+    total_train_loss: list = []
+    total_val_accuracy: list = []
+    total_val_loss: list = []
+
     if args.task_name == 'learn_to_ask_or_execute':
         for epoch in range(train_config['num_epochs']):
             print("Training...")
@@ -397,7 +402,7 @@ def main(args: argparse.Namespace, config: dict) -> None:
                 total_clarification += acc[5]
                 total_clarification_correct += acc[6]
                 total_actions += len(labels)
-
+            
             train_loss /= len(train_items)
             
             print(f'Epoch {epoch}')
@@ -534,6 +539,14 @@ def main(args: argparse.Namespace, config: dict) -> None:
                                     {round(each_type_acc[2][0]/sum(each_type_acc[2]),4)} \
                                         {round(each_type_acc[2][1]/sum(each_type_acc[2]),4)} \
                                             {round(each_type_acc[2][2]/sum(each_type_acc[2]),4)}\n\n\n')
+ 
+            total_train_loss.append(train_loss)
+            total_train_accuracy.append(total_action_type_correct / total_actions)
+            total_val_loss.append(valid_loss)
+            total_val_accuracy.append(valid_total_action_type_correct / valid_total_actions)
+
+        display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
+                           {"loss": total_val_loss, "accuracy": total_val_accuracy})
 
     elif args.task_name == 'learn_to_ask':
         for epoch in range(train_config['num_epochs']):
@@ -654,6 +667,15 @@ def main(args: argparse.Namespace, config: dict) -> None:
                                  round(each_type_acc[2][0] / sum(each_type_acc[2]), 4), 
                                  round(each_type_acc[2][1] / sum(each_type_acc[2]), 4), 
                                  round(each_type_acc[2][2] / sum(each_type_acc[2]), 4))
+        
+        total_train_loss.append(train_loss)
+        total_train_accuracy.append(total_action_type_correct / total_actions)
+        total_val_loss.append(valid_loss)
+        total_val_accuracy.append(valid_total_action_type_correct / valid_total_actions)
+
+        display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
+                           {"loss": total_val_loss, "accuracy": total_val_accuracy})
+
     else:
         print('Please select a correct task type.')
 

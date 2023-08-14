@@ -1,4 +1,5 @@
 import copy
+import matplotlib.pyplot as plt
 import re
 
 from builder.decoding import is_feasible_action, update_action_history, \
@@ -156,6 +157,60 @@ def evaluate_metrics(valid_pred_seqs: list, valid_raw_inputs: list) -> tuple:
     )
 
     return val_action_precision, val_action_recall, val_action_f1
+
+
+def display_evaluation(train: dict, val: dict) -> None:
+    """
+    Displays the evaluation of the training performance at each epoch.
+
+    Args:
+        train (dict)
+        val (dict)
+    """
+    train_loss: list = train["loss"]
+    train_accuracy: list = train["accuracy"]
+    val_loss: list = val["loss"]
+    val_accuracy: list = val["accuracy"]
+
+    train_loss_labels: list = ["Train Loss per Epoch", "Loss", "Epoch"]
+    train_accuracy_labels: list = ["Overall Train Accuracy per Epoch", 
+                                   "Accuracy", "Epoch"]
+    val_loss_labels: list = ["Validation Loss per Epoch", "Loss", "Epoch"]
+    val_accuracy_labels: list = ["Overall Validation Accuracy per Epoch", 
+                                 "Accuracy", "Epoch"]                               
+
+    train_loss_axes: list = [1, len(train_loss), 
+                             min(train_loss), max(train_loss)]
+    train_accuracy_axes: list = [1, len(train_accuracy), 
+                                 min(train_accuracy), max(train_accuracy)]
+    val_loss_axes: list = [1, len(val_loss), 
+                           min(val_loss), max(val_loss)]
+    val_accuracy_axes: list = [1, len(val_accuracy), 
+                               min(val_accuracy), max(val_accuracy)]
+    
+    def plot_subplots(data: list, labels: list, axes: list, config: int) -> None:
+        """
+        Creates a subplot using the input data and configuration.
+
+        Args:
+            data (list): 1-D array containing data points
+            labels (list): subplot title, x-axis title, y-axis title
+            axes (list): x-min, x-max, y-min, y-max
+            config (int): represents position in overall figure
+        """
+        plt.subplot(config)
+        plt.plot(data)
+        plt.title(labels[0])
+        plt.xlabel(labels[1])
+        plt.ylabel(labels[2])
+        plt.axis(axes)
+
+    plt.figure()
+    plot_subplots(train_accuracy, train_accuracy_labels, train_accuracy_axes, 221)
+    plot_subplots(train_loss, train_loss_labels, train_loss_axes, 222)
+    plot_subplots(val_accuracy, val_accuracy_labels, val_accuracy_axes, 221)
+    plot_subplots(val_loss, val_loss_labels, val_loss_axes, 222)
+    plt.show()
 
 
 def diff2actions(diff: dict) -> list:
