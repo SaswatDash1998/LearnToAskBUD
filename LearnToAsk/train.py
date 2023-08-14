@@ -102,7 +102,7 @@ id2action_class: dict = {0: 0, 1: 0, 2: 0, 3: 1, 4: 2,}
 class MineCraft(Dataset):
     def __init__(
         self, 
-        data_items: Any, 
+        data_items: object, 
         task_name: str = 'learn_to_ask', 
         mode: str | None = None
     ):
@@ -242,7 +242,7 @@ class MineCraft(Dataset):
         """
         return len(self.inputs)
     
-    def __getitem__(self, idx: int) -> Any:
+    def __getitem__(self, idx: int) -> object:
         """
         When calling the item, gives the input at the input index.
 
@@ -250,7 +250,7 @@ class MineCraft(Dataset):
             idx (int): index of desired item
 
         Returns:
-            Any: desired item from inputs
+            object: desired item from inputs
         """
         return self.inputs[idx]
 
@@ -278,7 +278,7 @@ def main(args: argparse.Namespace, config: dict) -> None:
         {os.path.join(saved_model, 'config.json')}.\n")
 
     with open(args.encoder_vocab_path, 'rb') as f:
-        encoder_vocab: Any = pickle.load(f)
+        encoder_vocab: object = pickle.load(f)
     
     if args.task_name == 'learn_to_ask':
         traindataset: BuilderDataset = BuilderDataset(
@@ -728,7 +728,7 @@ if __name__ == '__main__':
     args: argparse.Namespace = parser.parse_args()
 
     with open(args.config_path, "r") as fp:
-        config: Any = json.load(fp)
+        config: object = json.load(fp)
 
     if args.task_name == 'learn_to_ask_or_execute':
         config['decoder_config']['action_type_size'] = 5

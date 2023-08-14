@@ -39,7 +39,7 @@ def main(args: argparse.Namespace, config: list) -> None:
         testdataset: BuilderDataset = BuilderDataset(
             args, split='test', encoder_vocab=None
         )
-        test_items: Any = testdataset.items
+        test_items: object = testdataset.items
         test_dataset: MineCraft = MineCraft(
             test_items, task_name='learn_to_ask', mode='test'
         )
@@ -51,7 +51,7 @@ def main(args: argparse.Namespace, config: list) -> None:
         testdataset: BuilderDataset = BuilderDataset(
             args, split='test', encoder_vocab=None
         )
-        test_items: Any = testdataset.items
+        test_items: object = testdataset.items
 
     else:
         pass
@@ -62,7 +62,7 @@ def main(args: argparse.Namespace, config: list) -> None:
     print(f'Using {device}')
 
     with open(args.encoder_vocab_path, 'rb') as f:
-        encoder_vocab: Any = pickle.load(f)
+        encoder_vocab: object = pickle.load(f)
 
     model: Builder = Builder(config, vocabulary=encoder_vocab).to(device)
     model.load_state_dict(torch.load(
@@ -251,6 +251,6 @@ if __name__ == '__main__':
     args: argparse.Namespace = parser.parse_args()
 
     with open(os.path.join(args.saved_models_path, "config.json"), "r") as fp:
-        config: Any = json.load(fp)
+        config: object = json.load(fp)
 
     main(args, config)

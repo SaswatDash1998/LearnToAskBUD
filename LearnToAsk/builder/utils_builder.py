@@ -83,13 +83,13 @@ def compute_action_prf(fn: int, fp: int, tp: int) -> tuple:
     return action_precision, action_recall, action_f1
 
 
-def compute_metrics(raw_input: Any, action_seq: list) -> tuple:
+def compute_metrics(raw_input: object, action_seq: list) -> tuple:
     """
     Computes the counts of false negatives, false positives, and true 
     positives given the raw input and action sequence.
 
     Args:
-        raw_input (Any)
+        raw_input (object)
         action_seq (list)
 
     Returns:

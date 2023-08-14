@@ -20,51 +20,6 @@ from sklearn.model_selection import train_test_split as tt_split
 from torch.autograd import Variable
 
 
-class BuilderActionExample():
-	def __init__(
-		self, 
-		action: BuilderAction | None, 
-		built_config: list[dict] | None, 
-		prev_config: list[dict] | None, 
-		action_history: list[BuilderAction] | None
-	):
-		self.action: BuilderAction | None = action
-		self.built_config: list[dict] | None = built_config
-		self.prev_config: list[dict] | None = prev_config
-		self.action_history: list[BuilderAction] | None = action_history
-
-	def is_stop_token(self) -> bool:
-		"""
-		Determines if the action is a stop token.
-
-		Returns:
-			bool: true if None, false otherwise
-		"""
-		return self.action == None
-
-	def __eq__(self, other: Any) -> NotImplemented | bool:
-		"""
-		Compares the object against another object.
-
-		Args:
-			other (Any): object being compared to this one
-
-		Returns:
-			NotImplemented | bool: returns NotImplemented if the other object
-								   is not an instance of BuilderActionExample,
-								   bool otherwise (whose value is determined
-								   by comparing several attributes)
-		"""
-		if not isinstance(other, BuilderActionExample):
-			# don't attempt to compare against unrelated types
-			return NotImplemented
-
-		return self.action == other.action and \
-			self.built_config == other.built_config and \
-				self.prev_config == other.prev_config and \
-					self.action_history == other.action_history
-
-
 class BuilderAction():
     """ Class representing a builder's action. """
     def __init__(
@@ -97,40 +52,85 @@ class BuilderAction():
         }
         self.weight: int | None = weight
 
-    def print(self) -> None:
-		"""
-		When the object is printed, prints the values of all attributes.
-		"""
-		print(f"action type: {str(self.action_type)}")
-		print(f"x: {str(self.block['x'])}")
-		print(f"y: {str(self.block['y'])}")
-		print(f"z: {str(self.block['z'])}")
-		print(f"type: {str(self.block['type'])}")
-		print(f"weight: {str(self.weight)}")
+    def print_info(self) -> None:
+        """
+        When the object is printed, prints the values of all attributes.
+        """
+        print(f"action type: {str(self.action_type)}")
+        print(f"x: {str(self.block['x'])}")
+        print(f"y: {str(self.block['y'])}")
+        print(f"z: {str(self.block['z'])}")
+        print(f"type: {str(self.block['type'])}")
+        print(f"weight: {str(self.weight)}")
 
-    def __eq__(self, other: Any) -> NotImplemented | bool:
+
+    def __eq__(self, other: object) -> bool:
+        """
+        Compares the object against another object.
+
+        Args:
+            other (object): object being compared to this one
+
+        Returns:
+            bool: returns NotImplemented if the other object is not an 
+			      instance of BuilderActionExample, bool otherwise (whose 
+				  value is determined by comparing several attributes)
+        """
+        # don't attempt to compare against unrelated types
+        if not isinstance(other, BuilderAction):
+            return NotImplemented
+
+        return (self.action_type == other.action_type and 
+				self.block == other.block and 
+				self.weight == other.weight)
+
+
+class BuilderActionExample():
+	def __init__(
+		self, 
+		action: BuilderAction | None, 
+		built_config: list[dict] | None, 
+		prev_config: list[dict] | None, 
+		action_history: list[BuilderAction] | None
+	):
+		self.action: BuilderAction | None = action
+		self.built_config: list[dict] | None = built_config
+		self.prev_config: list[dict] | None = prev_config
+		self.action_history: list[BuilderAction] | None = action_history
+
+	def is_stop_token(self) -> bool:
+		"""
+		Determines if the action is a stop token.
+
+		Returns:
+			bool: true if None, false otherwise
+		"""
+		return self.action == None
+
+	def __eq__(self, other: object) -> bool:
 		"""
 		Compares the object against another object.
 
 		Args:
-			other (Any): object being compared to this one
+			other (object): object being compared to this one
 
 		Returns:
-			NotImplemented | bool: returns NotImplemented if the other object
-								   is not an instance of BuilderActionExample,
-								   bool otherwise (whose value is determined
-								   by comparing several attributes)
+			bool: returns NotImplemented if the other object is not an 
+			      instance of BuilderActionExample, bool otherwise (whose 
+				  value is determined by comparing several attributes)
 		"""
-        if not isinstance(other, BuilderAction):
-            # don't attempt to compare against unrelated types
-            return NotImplemented
+		if not isinstance(other, BuilderActionExample):
+			# don't attempt to compare against unrelated types
+			return NotImplemented
 
-        return self.action_type == other.action_type and \
-			self.block == other.block and \
-				self.weight == other.weight
+		return self.action == other.action and \
+			self.built_config == other.built_config and \
+				self.prev_config == other.prev_config and \
+					self.action_history == other.action_history
+
 
 # TODO: Obtain from other repo
-color_regex: Pattern = re.compile("red|orange|purple|blue|green|yellow")
+color_regex = re.compile("red|orange|purple|blue|green|yellow")
 
 # assigning IDs to block types aka colors
 type2id: dict = {
@@ -223,15 +223,15 @@ def details2struct(details: str | None) -> BuilderActionExample:
 
 # get repr for decoder input # TODO: dict needed -- like embedding matrix?
 def f2(builder_action: BuilderActionExample) -> torch.Tensor:
-	"""
-	Description
+    """
+    Description
 
-	Args:
-		builder_action (BuilderActionExample)
+    Args:
+        builder_action (BuilderActionExample)
 
-	Returns:
-		torch.Tensor
-	"""
+    Returns:
+        torch.Tensor
+    """
     if builder_action.action == None: # start action # TODO: organize cases better
         return torch.Tensor([0] * 11)
 
@@ -384,7 +384,7 @@ def get_logfiles_with_gold_config(
 		)
 
 		for log_dir in all_log_dirs:
-			config_name: AnyStr = re.sub(
+			config_name: objectStr = re.sub(
 				r"B\d+-A\d+-|-\d\d\d\d\d\d\d+", "", log_dir
 			)
 
@@ -545,7 +545,7 @@ def tokenize(utterance: str) -> tuple[list, set]:
 
 		# split axb(xc) to a x b (x c)
 		if len(token) > 2:
-			m: Optional[Match[AnyStr]] = re.match(
+			m: Optional[Match[objectStr]] = re.match(
 				"([\s\S]*\d+)x(\d+[\s\S]*)", token
 			)
 			while m:
@@ -560,7 +560,7 @@ def tokenize(utterance: str) -> tuple[list, set]:
 	return nltk.tokenize.word_tokenize(fixed.strip()), modified_tokens
 
 
-def load_pkl_data(filename: str) -> Any:
+def load_pkl_data(filename: str) -> object:
 	"""
 	Loads then returns the contents of a pickle file given its file name.
 
@@ -568,7 +568,7 @@ def load_pkl_data(filename: str) -> Any:
 		filename (str): name of pickle file
 
 	Returns:
-		Any: contents of pickle file
+		object: contents of pickle file
 	"""
 	with open(filename, 'rb') as f:
 		data = pickle.load(f)
@@ -577,13 +577,13 @@ def load_pkl_data(filename: str) -> Any:
 	return data
 
 
-def save_pkl_data(filename: str, data: Any, protocol: int | None = 3) -> None:
+def save_pkl_data(filename: str, data: object, protocol: int | None = 3) -> None:
 	"""
 	Saves data to a pickle file in a given location.
 
 	Args:
 		filename (str): destination for pickle file
-		data (Any): data to be pickled
+		data (object): data to be pickled
 		protocol (int | None): optional value for dump function
 	"""
 	with open(filename, 'wb') as f:
@@ -690,13 +690,13 @@ def get_augmented_data_splits(
 		gold_configs_dir (str)
 		splits_json_for_orig_data (str)
 	"""
-	def find_set(orig_gold_config: str, orig_data_splits: Any) -> str | None:
+	def find_set(orig_gold_config: str, orig_data_splits: object) -> str | None:
 		"""
 		Returns the label of the inplut split.
 
 		Args:
 			orig_gold_config (str)
-			orig_data_splits (Any)
+			orig_data_splits (object)
 
 		Returns:
 			str | None: split label name or None if no match
@@ -759,7 +759,7 @@ def is_feasible_next_removal(block: dict, built_config: list) -> bool:
 		block (dict)
 		built_config (list)
 	"""
-	block_exists: bool = any(
+	block_exists: bool = object(
 		existing_block["x"] == block["x"] and \
 			existing_block["y"] == block["y"] and \
 				existing_block["z"] == block["z"] \
@@ -770,19 +770,19 @@ def is_feasible_next_removal(block: dict, built_config: list) -> bool:
 
 
 def initialize_rngs(seed: int, use_cuda: bool = False) -> None:
-	"""
-	Initializes the ranges given a seed and a bool determining whether the
-	user will use cuda or not.
+    """
+    Initializes the ranges given a seed and a bool determining whether the
+    user will use cuda or not.
 
-	Args:
-		seed (int)
-		use_cuda (bool)
-	"""
+    Args:
+    	seed (int)
+    	use_cuda (bool)
+    """
     np.random.seed(seed) # cpu vars
     torch.manual_seed(seed) # cpu vars
     random.seed(seed) # Python
     
-	if use_cuda:
+    if use_cuda:
         torch.cuda.manual_seed(seed)
         torch.cuda.manual_seed_all(seed) # gpu vars
         # torch.backends.cudnn.deterministic = True  #needed

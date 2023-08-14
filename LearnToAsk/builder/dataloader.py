@@ -44,12 +44,12 @@ class BuilderDataset(Dataset):
         self, 
         args: argparse.Namespace, 
         split: str, 
-        encoder_vocab: Any
+        encoder_vocab: object
     ):
         if args.load_items:
             self.dataset_dir: str = args.json_data_dir
             self.split: str = split
-            self.samples: Any = False
+            self.samples: object = False
             with open(os.path.join(
                 self.dataset_dir, f"{self.split}-items.pkl"
             ), "rb") as f:
@@ -64,11 +64,11 @@ class BuilderDataset(Dataset):
             self.num_prev_utterances: int = args.num_prev_utterances
             self.use_builder_actions: bool = args.use_builder_actions
             self.add_perspective_coords: bool = args.add_perspective_coords
-            self.encoder_vocab: Any = encoder_vocab
+            self.encoder_vocab: object = encoder_vocab
             self.split: str = split
             self.max_length: int = args.max_length
             self.dataset_dir: str = args.json_data_dir
-            self.samples: Any = load_pkl_data(
+            self.samples: object = load_pkl_data(
                 f"{self.dataset_dir}/{self.split}-samples.pkl"
             )
             self.items: list = [
@@ -96,7 +96,7 @@ class BuilderDataset(Dataset):
         else:
             return len(self.items)
 
-    def __getitem__(self, idx: int) -> Any:
+    def __getitem__(self, idx: int) -> object:
         """
         Retrives an element from items given an index.
 
@@ -104,7 +104,7 @@ class BuilderDataset(Dataset):
             idx (int): index of desired element of items
 
         Returns:
-            Any: element of items
+            object: element of items
         """
         return self.items[idx]
 
@@ -118,7 +118,7 @@ class BuilderDataset(Dataset):
         Returns:
             torch.Tensor
         """
-        orig_sample: Any = self.samples[idx]
+        orig_sample: object = self.samples[idx]
 
         if 'next_builder_actions' in orig_sample:
             all_actions = orig_sample["next_builder_actions"]
@@ -532,7 +532,7 @@ class BuilderDataset(Dataset):
                         new_vec: list = vec1 + vec2
 
                     else:
-                        # find the 1.0 in vec1 if any and replace it by 
+                        # find the 1.0 in vec1 if object and replace it by 
                         # vec2[0] if latter is >= 1.0
                         new_vec: list = list(
                             map(

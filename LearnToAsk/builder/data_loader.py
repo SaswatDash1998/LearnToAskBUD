@@ -102,12 +102,12 @@ class CwCDataset(Dataset):
 			print("Loading dataset ...\n")
 			print("Loading self.samples ...")
 
-			self.samples: Any = load_pkl_data(
+			self.samples: object = load_pkl_data(
 				f"{dataset_dir}/{self.split}-samples.pkl"
 			)
 
 			print("Loading self.jsons ...")
-			self.jsons: Any = load_pkl_data(
+			self.jsons: object = load_pkl_data(
 				f"{dataset_dir}/{self.split}-jsons.pkl"
 			)
 
@@ -869,7 +869,7 @@ def reorder_blocks(curr_blocks: list, prev_blocks: list) -> list:
     Returns a sorted version of the list of current blocks based on their 
 	order in the list of previous blocks. The assumption is that previous 
 	blocks are already sorted temporally. So this preserves that order for 
-	those blocks and puts any newly placed ones at the very end.
+	those blocks and puts object newly placed ones at the very end.
 
 	Args:
 		curr_blocks (list)
