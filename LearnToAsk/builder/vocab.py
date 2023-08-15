@@ -295,8 +295,7 @@ class Vocabulary(object):
 			# set unk's embedding to the average embedding of the rare words
 			self.add_unk(avg_vector)
 		else:
-			print("Adding random vector for rare \
-				bucket as there are no rare words...")
+			print("Adding random vector for rare bucket as there are no rare words...")
 			self.add_unk(np.random.rand(1, embed_size))
 
 	def add_unk(self, avg_vector: np.ndarray) -> None:
@@ -360,22 +359,25 @@ class Vocabulary(object):
 					unk_utterances += 1
 					break
 
-		print(f"\n{str(rare_words)} of {len(self.word_counts)} total word \
-			types ({round(rare_words / float(len(self.word_counts)), 1)}%) in \
-				the train set were treated as unk, as they did not meet the \
-					rare word threshold ({str(self.threshold)}).")
-		print(f"There are {rare_tokens} total rare word tokens out of \
-			{total_tokens} total tokens \
-				({round(rare_tokens / float(total_tokens), 1)}%).")
-		print(f"Added {len(self.oov_words)} OOV word types to vocabulary, out\
-			 of a total of {len(self.word_counts)} word types in the train \
-				set ({round(len(self.oov_words)/float(len(self.word_counts)), 1)}%)")
-		print(f"There are {oov_tokens} total OOV tokens out of {total_tokens}\
-			 total tokens ({round(oov_tokens/float(total_tokens), 1)}%).\n")
-		print(f"OOV word: {self.oov_words}\n")
-		print(f"There are {unk_utterances} UNK utterances out of \
-			{len(self.tokenized_data)} total utterances \
-				({round(unk_utterances / float(len(self.tokenized_data)), 1)}%).\n")
+		print("\n"+str(rare_words), "of", len(self.word_counts), 
+			  "total word types ("+'{:.1%}'.format(
+				rare_words/float(len(self.word_counts))
+			  )+") in the train set were treated as unk, as they did not meet",
+			  " the rare word threshold ("+str(self.threshold)+").")
+		print("There are", rare_tokens, "total rare word tokens out of", 
+			  total_tokens, "total tokens ("+'{:.1%}'.format(
+				rare_tokens/float(total_tokens))+").")
+		print("Added", len(self.oov_words), "OOV word types to vocabulary,", 
+			  "out of a total of", len(self.word_counts), 
+			  "word types in the train set ("+'{:.1%}'.format(
+				len(self.oov_words)/float(len(self.word_counts)))+").")
+		print("There are", oov_tokens, "total OOV tokens out of", total_tokens, 
+			  "total tokens ("+'{:.1%}'.format(
+				oov_tokens/float(total_tokens))+").\n")
+		print("OOV words:", self.oov_words, "\n")
+		print("There are", unk_utterances, "UNK utterances out of", 
+			  len(self.tokenized_data), "total utterances ("+'{:.1%}'.format(
+				unk_utterances/float(len(self.tokenized_data)))+").\n")
 
 	def add_word(self, word: str) -> None:
 		"""
@@ -448,8 +450,9 @@ def write_train_word_counts(
 						   else 'oov' if key in oov_words else '')
 			f.write(key.ljust(30)+str(value).ljust(10)+suffix+'\n')
 
-	print(f"Wrote word counts to \
-		{os.path.join('../vocabulary', vocab_path, 'word_counts.txt')}\n")
+	print("Wrote word counts to", 
+		  os.path.join('../vocabulary', vocab_path, 'word_counts.txt'), 
+		  "\n")
 
 
 def main(args: argparse.Namespace) -> None:
