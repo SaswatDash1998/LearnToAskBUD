@@ -50,15 +50,13 @@ class BuilderDataset(Dataset):
             self.dataset_dir: str = args.json_data_dir
             self.split: str = split
             self.samples: object = False
-            with open(os.path.join(
-                self.dataset_dir, f"{self.split}-items.pkl"
-            ), "rb") as f:
-                # NOTE: always load onto cpu
+            with open(os.path.join(self.dataset_dir, 
+                      self.split + "-items.pkl"), 'rb') as f:
                 self.items = torch.load(f, map_location="cpu")
         else:
             self.include_empty_channel: bool = args.include_empty_channel
             self.use_builder_actions: bool = args.use_builder_actions
-            self.add_act_history_weight: bool = args.add_act_history_weight
+            self.add_act_hist_weight: bool = args.add_act_hist_weight
             self.act_hist_weight_scheme: str = args.act_hist_weight_scheme
             self.concat_act_hist_weight: bool = args.concat_act_hist_weight
             self.num_prev_utterances: int = args.num_prev_utterances
@@ -78,8 +76,8 @@ class BuilderDataset(Dataset):
             torch.save(self.items, os.path.join(
                 self.dataset_dir, f"{self.split}-items.pkl"
             ))
-            print(f"{self.split} data has been stored at \
-                {os.path.join(self.dataset_dir, f'{self.split}-items.pkl')}")
+            print(self.split, "data has been stored at", 
+                os.path.join(self.dataset_dir, f'{self.split}-items.pkl'))
 
     def __len__(self) -> int:
         """
@@ -377,7 +375,7 @@ class BuilderDataset(Dataset):
         if self.include_empty_channel:
             cell_repr_size += 1
 
-        if self.add_act_history_weight and self.concat_act_hist_weight:
+        if self.add_act_hist_weight and self.concat_act_hist_weight:
             cell_repr_size += 1
 
         # [repr, x, y, z]
@@ -432,7 +430,7 @@ class BuilderDataset(Dataset):
                 Returns:
                     float | int | None: action history weight
                 """
-                if self.add_act_history_weight:
+                if self.add_act_hist_weight:
                     # get action history weight
                     action_history_weight: float | int | None = 0.0
 
@@ -727,8 +725,7 @@ if __name__ == '__main__':
     )
     parser.add_argument(
         '--encoder_vocab_path', type=str, 
-        default='../../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as\
-            _unk-all_splits/vocab.pkl', 
+        default='../../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl', 
         help='path for encoder vocabulary wrapper'
     )
 

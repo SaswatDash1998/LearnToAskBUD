@@ -2,6 +2,7 @@ import argparse
 import json
 import numpy as np
 import os
+import pickle
 import random
 import sys
 import torch
@@ -234,8 +235,8 @@ if __name__ == '__main__':
         help='path for saving trained models'
     )
     parser.add_argument(
-        '--encoder_vocab_path', type=str, default='../data/vocabulary/\
-            glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl'
+        '--encoder_vocab_path', type=str, 
+        default='../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl'
     )
     # Args for dataset
     parser.add_argument(

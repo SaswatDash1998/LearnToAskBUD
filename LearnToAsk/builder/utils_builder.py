@@ -23,8 +23,8 @@ def is_an_id(string: str) -> bool:
         bool: True if an ID, False otherwise
     """
     line: AnyStr = re.sub(r'\d+', '', string)
-
-    return line == "B-A-C"
+    if line == 'B-A-C-': return True
+    return False
 
 
 def split_line(line: str) -> tuple:

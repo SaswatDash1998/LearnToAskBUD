@@ -2,6 +2,7 @@ import argparse
 import json
 import numpy as np
 import os
+import pickle
 import random
 import sys
 import torch
@@ -14,7 +15,7 @@ from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 
 from builder.dataloader import BuilderDataset, RawInputs
-from builder.model import Builder
+from builder.model import Builder, ActionDecoder, UtteranceEncoder
 from builder.utils_builder import display_evaluation, evaluate_metrics
 from builder.vocab import Vocabulary
 
@@ -274,8 +275,8 @@ def main(args: argparse.Namespace, config: dict) -> None:
 
     train_config = config["train_config"]
     batch_size = config["train_config"]["batch_size"]
-    print(f"\nHyperparameter configuration written to \
-        {os.path.join(saved_model, 'config.json')}.\n")
+    print("\nHyperparameter configuration written to", 
+          os.path.join(saved_model, 'config.json'), ".\n")
 
     with open(args.encoder_vocab_path, 'rb') as f:
         encoder_vocab: object = pickle.load(f)
@@ -357,7 +358,8 @@ def main(args: argparse.Namespace, config: dict) -> None:
 
     if args.task_name == 'learn_to_ask_or_execute':
         for epoch in range(train_config['num_epochs']):
-            print("Training...")
+            print(f"\nTraining... Epoch {epoch} of {train_config['num_epochs']}")
+            print(f"Epoch {epoch} of {train_config['num_epochs']}")
             model.train()
             train_loss = 0
             total_color = 0
@@ -545,12 +547,12 @@ def main(args: argparse.Namespace, config: dict) -> None:
             total_val_loss.append(valid_loss)
             total_val_accuracy.append(valid_total_action_type_correct / valid_total_actions)
 
-        display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
-                           {"loss": total_val_loss, "accuracy": total_val_accuracy})
+        # display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
+        #                    {"loss": total_val_loss, "accuracy": total_val_accuracy})
 
     elif args.task_name == 'learn_to_ask':
         for epoch in range(train_config['num_epochs']):
-            print("Training...")
+            print(f"\nTraining... Epoch {epoch} of {train_config['num_epochs']}")
             model.train()
             train_loss: int = 0
             total_clarification: int = 0
@@ -673,8 +675,8 @@ def main(args: argparse.Namespace, config: dict) -> None:
         total_val_loss.append(valid_loss)
         total_val_accuracy.append(valid_total_action_type_correct / valid_total_actions)
 
-        display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
-                           {"loss": total_val_loss, "accuracy": total_val_accuracy})
+        # display_evaluation({"loss": total_train_loss, "accuracy": total_train_accuracy},
+        #                    {"loss": total_val_loss, "accuracy": total_val_accuracy})
 
     else:
         print('Please select a correct task type.')
@@ -699,8 +701,7 @@ if __name__ == '__main__':
         help='path for saving trained models'
     )
     parser.add_argument(
-        '--encoder_vocab_path', type=str, default='../data/vocabulary/\
-            glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl'
+        '--encoder_vocab_path', type=str, default='../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl'
     )
     # Args for dataset
     parser.add_argument(

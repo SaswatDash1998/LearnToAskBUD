@@ -25,6 +25,42 @@ for rot_value in all_possible_rot_values:
     rot_matrices_dict[rot_value] = R_yaw
 
 
+class PerturbedConfig:
+    def __init__(
+        self, 
+        perturbed_config: list, 
+        x_target: int, 
+        z_target: int, 
+        rot_target: int, 
+        rot_axis_pivot: tuple, 
+        translation: tuple, 
+        original_config: list
+    ):
+        self.perturbed_config: list = perturbed_config
+        self.rot_target: int = rot_target
+        self.rot_axis_pivot: tuple = rot_axis_pivot
+        self.translation: tuple = translation
+        self.original_config: list = original_config
+        self.x_target: int = x_target
+        self.z_target: int = z_target
+
+
+class Diff:
+    def __init__(
+        self, 
+        diff_built_config_space: dict, 
+        diff_gold_config_space: None
+    ):
+        self.diff_built_config_space: dict = diff_built_config_space
+        self.diff_gold_config_space: None = diff_gold_config_space
+
+
+class PerturbedConfigAndDiff:
+    def __init__(self, perturbed_config: list, diff: list):
+        self.perturbed_config: list = perturbed_config
+        self.diff: list = diff
+
+
 def is_feasible_next_placement(
     block: dict, built_config: list, extra_check: bool
 ) -> bool:
@@ -612,39 +648,3 @@ def invert_perturbation_transform(
     return list(
         [f(t, x_diff = x_diff, z_diff = z_diff) for t in config_rotated]
     )
-
-
-class PerturbedConfig:
-    def __init__(
-        self, 
-        perturbed_config: list, 
-        x_target: int, 
-        z_target: int, 
-        rot_target: int, 
-        rot_axis_pivot: tuple, 
-        translation: tuple, 
-        original_config: list
-    ):
-        self.perturbed_config: list = perturbed_config
-        self.rot_target: int = rot_target
-        self.rot_axis_pivot: tuple = rot_axis_pivot
-        self.translation: tuple = translation
-        self.original_config: list = original_config
-        self.x_target: int = x_target
-        self.z_target: int = z_target
-
-
-class Diff:
-    def __init__(
-        self, 
-        diff_built_config_space: dict, 
-        diff_gold_config_space: None
-    ):
-        self.diff_built_config_space: dict = diff_built_config_space
-        self.diff_gold_config_space: None = diff_gold_config_space
-
-
-class PerturbedConfigAndDiff:
-    def __init__(self, perturbed_config: list, diff: list):
-        self.perturbed_config: list = perturbed_config
-        self.diff: list = diff

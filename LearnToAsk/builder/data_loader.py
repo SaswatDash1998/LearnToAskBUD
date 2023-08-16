@@ -1,3 +1,4 @@
+import argparse
 import copy
 import cProfile
 import json
@@ -25,9 +26,10 @@ sys.path.append('..')
 from builder.diff import diff, get_diff, build_region_specs, dict_to_tuple, \
 	is_feasible_next_placement
 from builder.utils_builder import is_an_id, split_line
-from utils import get_builder_position, get_built_config, \
-	get_logfiles_with_gold_config, get_perspective_coord_repr, load_pkl_data, \
-		reformat, save_pkl_data, timestamp, tokenize
+from utils import architect_prefix, builder_prefix, get_builder_position, \
+	get_built_config, get_logfiles_with_gold_config, \
+		get_perspective_coord_repr, load_pkl_data, reformat, save_pkl_data, \
+			timestamp, tokenize, x_min, x_range, y_min, y_range, z_min, z_range
 from utils import BuilderAction, BuilderActionExample
 
 # MAIN CLASSES
@@ -765,10 +767,10 @@ class Region:
         self.z_min: int = z_min
         self.z_max: int = z_max
 
-        assert (self.x_min <= self.x_max and 
-				self.y_min <= self.y_max and 
-				self.z_min <= self.z_max, 
-				"Invalid x/y/z bounds for Region object.")
+        assert self.x_min <= self.x_max and \
+			self.y_min <= self.y_max and \
+				self.z_min <= self.z_max, \
+					"Invalid x/y/z bounds for Region object."
 
 
 def group_samples_by_id(samples: dict) -> tuple[list, list]:
@@ -1002,9 +1004,9 @@ if __name__ == '__main__':
 
     args: argparse.Namespace = parser.parse_args()
 
-    builder_utterance_labels: dict = {}
+    builder_utterance_labels = {}
     with open(args.builder_utterance_labels, 'r') as f:
-        lines: list = f.readlines()
+        lines = f.readlines()
         for i in range(len(lines)):
             line = lines[i].strip().strip('\n')
             if not line:

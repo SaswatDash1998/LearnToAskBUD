@@ -759,7 +759,7 @@ def is_feasible_next_removal(block: dict, built_config: list) -> bool:
 		block (dict)
 		built_config (list)
 	"""
-	block_exists: bool = object(
+	block_exists: bool = any(
 		existing_block["x"] == block["x"] and \
 			existing_block["y"] == block["y"] and \
 				existing_block["z"] == block["z"] \
