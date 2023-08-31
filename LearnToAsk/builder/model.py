@@ -283,7 +283,7 @@ class ActionDecoder(nn.Module):
         # World     
         world_repr = self.world_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
-        world_repr = self.world_self_attn[0](world_repr, attention_mask=None)
+        world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
 
         # Cross-Attn
         for layer in range(1, self.text_layers):
