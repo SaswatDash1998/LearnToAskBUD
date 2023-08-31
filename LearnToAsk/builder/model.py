@@ -6,6 +6,7 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 sys.path.append('..')
 from utils import *
 from builder.UtteranceEncoder_sent import UtteranceEncoder_SBERT
+from builder.GSA import Gated_Attention, Cross_gated_Layer, Self_gated_Layer
 
 color2id = {
     "orange": 0,
@@ -136,13 +137,21 @@ class ActionDecoder(nn.Module):
         self.cell_state_size = config['cell_state_size']
         self.action_type_size = config['action_type_size']
         self.action_type_size = config['action_type_size']
-        
+        '''
         self.text_cross_attn = nn.ModuleList([CrossattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
         self.text_self_attn = nn.ModuleList([SelfattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
 
         self.world_encoder = WorldStateEncoderCNN(config)
         self.world_cross_attn = nn.ModuleList([CrossattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
         self.world_self_attn = nn.ModuleList([SelfattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
+        '''
+        
+        self.text_cross_attn = nn.ModuleList([Cross_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
+        self.text_self_attn = nn.ModuleList([Self_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
+
+        self.world_encoder = WorldStateEncoderCNN(config)
+        self.world_cross_attn = nn.ModuleList([Cross_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
+        self.world_self_attn = nn.ModuleList([Self_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
         
         self.location_gru = nn.GRU(input_size=11, hidden_size=1089, num_layers=1, batch_first=True)
         self.location_module = nn.Linear(self.world_hidden_size+11, 1)
@@ -261,6 +270,8 @@ class ActionDecoder(nn.Module):
         last_action: [batch_size, 11], 11=2+6+3, action_type, color, location
         location_mask: [batch_size, 1089]
         """
+        
+        #made all attention masks to 0, need to change that
         batch_size = utter_vec.shape[0]
         if location_mask is not None:
             extended_attention_mask = location_mask.unsqueeze(1).unsqueeze(2)
@@ -272,18 +283,19 @@ class ActionDecoder(nn.Module):
         # World     
         world_repr = self.world_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
-        world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
-        
+        world_repr = self.world_self_attn[0](world_repr, attention_mask=None)
+
         # Cross-Attn
         for layer in range(1, self.text_layers):
-            utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, attention_mask=extended_attention_mask)
+            #utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
+            utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=None), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
+            utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, attention_mask=None)
             # [batch_size, seq_len, hidden_size]
             # [batch_size, 1089, hidden_size]
 
         for layer in range(self.text_layers, self.world_layers):
             world_repr = self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            world_repr = self.world_self_attn[layer](world_repr, attention_mask=extended_attention_mask)
+            world_repr = self.world_self_attn[layer](world_repr, attention_mask=None)
 
         color_matrix = self.color_module(utter_vec) # [batch_size, seq_len, 6]
         color_logits = torch.mean(color_matrix, dim=-2) # [batch_size, 6]
@@ -303,6 +315,7 @@ class SelfattLayer(nn.Module):
     def forward(self, input_tensor, attention_mask=None):
         # Self attention attends to itself, thus keys and querys are the same (input_tensor).
         self_output = self.self_attn(input_tensor, input_tensor, attention_mask)
+        print(self_output.shape)
         attention_output = self.ffn(self_output, input_tensor)
         return attention_output
 

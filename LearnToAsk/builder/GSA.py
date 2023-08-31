@@ -16,7 +16,8 @@ class Gated_Attention(nn.Module):
         self.attention_head_size = int(hidden_size / num_attention_heads)
         self.all_head_size = self.num_attention_heads * self.attention_head_size
 
-        if ctx_dim is None: ctx_dim = hidden_size
+        #if ctx_dim is None: ctx_dim = hidden_size
+        ctx_dim = hidden_size
         self.query = nn.Linear(self.hidden_size, self.all_head_size)
         self.key = nn.Linear(ctx_dim, self.all_head_size)
         self.value = nn.Linear(ctx_dim, self.all_head_size)
@@ -94,22 +95,23 @@ class FeedForwardLayer(nn.Module):
 
     
 class Cross_gated_Layer(nn.Module):
-    def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, hidden_dropout_prob=0.1):
-        super(SelfattLayer, self).__init__()
-        self.cross_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob, ctx_dim)
+    def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, ctx_dim=None, hidden_dropout_prob=0.1):
+        super(Cross_gated_Layer,self).__init__()
+        self.cross_attn =Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
         self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
+        self.linear = nn.Linear(ctx_dim,hidden_size)
 
-    def forward(self, input_tensor, ctx_tensor, ctx_attn_mask=None):
-        # Self attention attends to itself, thus keys and querys are the same (input_tensor).
-        #TODO: Convert input_tensor and ctx_tesnor to same dimension
-        #Then apply the cross attenstion layer
-        self_output = self.cross_attn(input_tensor, ctx_tensor, ctx_attn_mask)
-        attention_output = self.ffn(self_output, input_tensor)
+    def forward(self, input_tensor, ctx_tensor, ctx_att_mask=None):
+        
+        ctx_tensor = self.linear(ctx_tensor)
+        multi_tensor = torch.cat((input_tensor, ctx_tensor), dim=1) #multi modal tensor defination
+        output = self.cross_attn(multi_tensor, multi_tensor, ctx_att_mask)
+        attention_output = self.ffn(output, multi_tensor)
         return attention_output
     
 class Self_gated_Layer(nn.Module):
     def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, hidden_dropout_prob=0.1):
-        super(SelfattLayer, self).__init__()
+        super(Self_gated_Layer, self).__init__()
         self.self_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
         self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
 
