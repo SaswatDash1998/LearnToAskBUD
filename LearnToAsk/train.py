@@ -78,7 +78,7 @@ class MineCraft(Dataset):
             clarification_tmp = []
             other_tmp = []
             for i, data in enumerate(tqdm(data_items)):
-                encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data 
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data 
                 """
                 encoder_inputs: [max_length]
                 grid_repr_inputs: [act_len, 8, 11, 9, 11]
@@ -98,6 +98,7 @@ class MineCraft(Dataset):
                     ground_truth_action_type = 'clarification'
                     count_clarification += 1
                     clarification_tmp.append((
+                    utterance, 
                     encoder_inputs,  # [100]
                     grid_repr_inputs[0], # [8, 11, 9, 11]
                     action_repr_inputs[0], # [7]
@@ -108,6 +109,7 @@ class MineCraft(Dataset):
                     ground_truth_action_type = 'other'
                     count_other += 1
                     other_tmp.append((
+                    utterance, 
                     encoder_inputs,  # [100]
                     grid_repr_inputs[0], # [8, 11, 9, 11]
                     action_repr_inputs[0], # [7]
@@ -117,7 +119,9 @@ class MineCraft(Dataset):
                 else:
                     print('Error')
 
+
                 self.inputs.append((
+                    utterance, 
                     encoder_inputs,  # [100]
                     grid_repr_inputs[0], # [8, 11, 9, 11]
                     action_repr_inputs[0], # [7]
@@ -137,7 +141,7 @@ class MineCraft(Dataset):
             clarification_tmp = []
             other_tmp = []
             for i, data in enumerate(tqdm(data_items)):
-                encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data 
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data 
                 if labels[0, 1] == 0 or labels[0, 1] == 1 or labels[0, 1] == 2: 
                     # print('execute', action_repr_inputs.shape, grid_repr_inputs.shape)
                     ground_truth_action_type = 'execute'
@@ -260,7 +264,7 @@ def main(args, config):
             total_actions = 0
 
             for i, data in enumerate(tqdm(traindataloader)):
-                encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data 
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data 
                 """
                 encoder_inputs: [batch_size, max_length]
                 grid_repr_inputs: [batch_size, 8, 11, 9, 11]
@@ -268,6 +272,7 @@ def main(args, config):
                 labels: [batch_size, 7]
                 location_mask: [batch_size, 1089]
                 """
+                print(len(encoder_inputs))
                 batch_loss, acc, _ = model(encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name) 
 
                 batch_loss = sum(batch_loss)
@@ -311,7 +316,7 @@ def main(args, config):
                 predicted_action_type_seq = []
                 oracle_action_type_seq = []
                 for i, data in enumerate(tqdm(valid_items)):
-                    encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data
+                    utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask, raw_input = data
                     encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = encoder_inputs.unsqueeze(0), grid_repr_inputs.unsqueeze(0), action_repr_inputs.unsqueeze(0), labels.unsqueeze(0), location_mask.unsqueeze(0)
                     """
                     encoder_inputs: [batch_size=1, max_length]
@@ -377,7 +382,7 @@ def main(args, config):
             correct = 0
 
             for i, data in enumerate(tqdm(traindataloader)): 
-                encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data 
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
                 """
                 encoder_inputs: [batch_size, max_length]
                 grid_repr_inputs: [batch_size, 8, 11, 9, 11]
@@ -385,7 +390,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name) 
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name) 
                
                 optimizer.zero_grad()
                 loss.backward()
@@ -413,7 +418,7 @@ def main(args, config):
                 ground_truth_seq = []
 
                 for i, data in enumerate(tqdm(validdataloader)):
-                    encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
+                    utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
                     """
                     encoder_inputs: [batch_size, max_length]
                     grid_repr_inputs: [batch_size, 8, 11, 9, 11]
@@ -421,7 +426,7 @@ def main(args, config):
                     labels: [batch_size]
                     location_mask: [batch_size, 1089]
                     """
-                    loss, action_type_logits = model(encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name)
+                    loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name)
                     
                     valid_loss += loss
                     valid_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()

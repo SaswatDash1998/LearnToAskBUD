@@ -55,7 +55,7 @@ def main(args, config):
             ground_truth_seq = []
 
             for i, data in enumerate(tqdm(testdataloader)):
-                encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
                 """
                 encoder_inputs: [batch_size, max_length]
                 grid_repr_inputs: [batch_size, 8, 11, 9, 11]
@@ -63,7 +63,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device))
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device))
                 
                 test_loss += loss
                 test_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()

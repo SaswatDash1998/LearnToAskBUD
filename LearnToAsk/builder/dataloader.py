@@ -136,7 +136,16 @@ class BuilderDataset(Dataset):
 
                 utterances_idx -= 1
                 i += 1
-
+            
+            
+            #added this to fit the sentence transformer
+            formatted_dialogue = ""
+            for dialogue in utterances_to_add:
+                speaker = dialogue['speaker']
+                utterance = ' '.join(dialogue['utterance'])
+                formatted_dialogue += f"{speaker}: {utterance} "
+            #end for the code
+            
             prev_utterances = []
             for prev in utterances_to_add:
                 speaker = prev["speaker"]
@@ -161,10 +170,17 @@ class BuilderDataset(Dataset):
 
             while len(prev_utterances) < self.max_length:
                 prev_utterances.append(self.encoder_vocab.word2idx['<pad>'])
+                
+            '''           
+            print("The original is", orig_sample["prev_utterances"])
+            print("The formatted string is", formatted_dialogue)
+            print("The input for older code is", prev_utterances)
+            '''
 
             assert len(prev_utterances) == 100
             
             return (
+                formatted_dialogue,
                 torch.Tensor(prev_utterances),
                 torch.stack(dec_inputs_1), ## torch.Size([action, 8, 11, 9, 11])
                 torch.stack(dec_inputs_2), ## torch.Size([action, 11])
@@ -219,7 +235,15 @@ class BuilderDataset(Dataset):
 
                 utterances_idx -= 1
                 i += 1
-
+            
+            #added this to fit the sentence transformer
+            formatted_dialogue = ""
+            for dialogue in utterances_to_add:
+                speaker = dialogue['speaker']
+                utterance = ' '.join(dialogue['utterance'])
+                formatted_dialogue += f"{speaker}: {utterance}"
+            #end for the code
+            
             prev_utterances = []
             for prev in utterances_to_add:
                 speaker = prev["speaker"]
@@ -246,8 +270,13 @@ class BuilderDataset(Dataset):
                 prev_utterances.append(self.encoder_vocab.word2idx['<pad>'])
 
             assert len(prev_utterances) == 100
-
+            '''
+            print("The original is", orig_sample["prev_utterances"])
+            print("The formatted string is", formatted_dialogue)
+            print("The input for older code is", prev_utterances)
+            '''
             return (
+                formatted_dialogue,
                 torch.Tensor(prev_utterances),
                 grid_repr_input.unsqueeze(0), ## torch.Size([8, 11, 9, 11])
                 last_action_repr.unsqueeze(0), ## torch.Size([action, 11])
@@ -424,7 +453,7 @@ class BuilderDataset(Dataset):
 
     def collate_fn(self, data):
         # NOTE: assumes batch size = 1
-        prev_utterances, dec_inputs_1, dec_inputs_2, dec_outputs, raw_inputs = zip(*data)
+        formatted_dialogue, prev_utterances, dec_inputs_1, dec_inputs_2, dec_outputs, raw_inputs = zip(*data)
 
         def merge_text(sequences):
             lengths = [len(seq) for seq in sequences]
@@ -441,6 +470,7 @@ class BuilderDataset(Dataset):
         dec_outputs = torch.stack(dec_outputs)
 
         return (
+            formatted_dialogue,
             EncoderInputs(prev_utterances, prev_utterances_lengths),
             dec_inputs_1,
             dec_inputs_2,

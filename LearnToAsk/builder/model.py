@@ -5,6 +5,7 @@ import torch.nn.functional as F
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 sys.path.append('..')
 from utils import *
+from builder.UtteranceEncoder_sent import UtteranceEncoder_SBERT
 
 color2id = {
     "orange": 0,
@@ -20,11 +21,18 @@ id2color = {v:k for k, v in color2id.items()}
 class Builder(nn.Module):
     def __init__(self, config, vocabulary):
         super(Builder, self).__init__()
-        self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
+        #self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
+        '''Add the SBERT here'''
+        self.encoder = UtteranceEncoder_SBERT(config["sbert_config"])
+        '''End'''
         self.decoder = ActionDecoder(config['decoder_config'])
 
-    def forward(self, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, location_mask=None, task_name='learn_to_ask'):
-        dialogue_repr = self.encoder(encoder_inputs)
+    def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, location_mask=None, task_name='learn_to_ask'):
+        #dialogue_repr = self.encoder(encoder_inputs)
+        #print(utterance)
+        dialogue_repr = self.encoder(utterance)
+        #print("Encoding is", dip.shape)
+        #print("The dialogue encoding shape is", dialogue_repr.shape)
         if task_name == 'learn_to_ask':
             loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
             return loss, action_type_logits
