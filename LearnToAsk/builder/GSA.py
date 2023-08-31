@@ -21,6 +21,7 @@ class Gated_Attention(nn.Module):
         self.key = nn.Linear(ctx_dim, self.all_head_size)
         self.value = nn.Linear(ctx_dim, self.all_head_size)
         self.dropout = nn.Dropout(attention_probs_dropout_prob)
+        self.key_new = nn.Linear(self.all_head_size, self.all_head_size)
 
         self.linear = nn.Linear(self.hidden_size, self.all_head_size)
         self.sigma = nn.Sigmoid()
@@ -31,20 +32,22 @@ class Gated_Attention(nn.Module):
         x = x.view(*new_x_shape)
         return x.permute(0, 2, 1, 3)
 
-    def gated_product(self, k, q, attention_mask):
+    def gated_product(self, q, k, attention_mask):
 
-        fc_k = self.key(k)
+        fc_k = self.key_new(k)
         fc_q = self.query(q)
 
+
         gate_1 = fc_k * fc_q
-        fc_gate = self.linear(gate_1)
+
+        fc_gate =self.linear(gate_1)
         sig = self.sigma(fc_gate)
 
         k_sig = fc_k * sig
         q_sig = fc_q * sig
         q_sig_t = self.transpose_for_scores(q_sig)
         k_sig_t = self.transpose_for_scores(k_sig)
-        attention_scores = torch.matmul(q_sig_t, k_sig_t.transpose(-1, -2)) / math.sqrt(k_sig.shape[1])
+        attention_scores = torch.matmul(q_sig_t, k_sig_t.transpose(-1, -2)) / math.sqrt(self.attention_head_size)
 
         if attention_mask is not None:
             attention_scores = attention_scores + attention_mask
@@ -70,3 +73,50 @@ class Gated_Attention(nn.Module):
         context_layer = context_layer.view(*new_context_layer_shape)
         
         return context_layer
+    
+    
+class FeedForwardLayer(nn.Module):
+    def __init__(self, hidden_size, hidden_dropout_prob):
+        super(FeedForwardLayer, self).__init__()
+        self.dense = nn.Linear(hidden_size, hidden_size)
+        self.LayerNorm = nn.LayerNorm(hidden_size, eps=1e-12)
+        self.dropout = nn.Dropout(hidden_dropout_prob)
+
+    def forward(self, hidden_states, input_tensor):
+        """
+        hidden_states: output of attention module
+        input_tensor: input of attention module
+        """
+        hidden_states = self.dense(hidden_states)
+        hidden_states = self.dropout(hidden_states)
+        hidden_states = self.LayerNorm(hidden_states + input_tensor)
+        return hidden_states
+
+    
+class Cross_gated_Layer(nn.Module):
+    def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, hidden_dropout_prob=0.1):
+        super(SelfattLayer, self).__init__()
+        self.cross_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob, ctx_dim)
+        self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
+
+    def forward(self, input_tensor, ctx_tensor, ctx_attn_mask=None):
+        # Self attention attends to itself, thus keys and querys are the same (input_tensor).
+        #TODO: Convert input_tensor and ctx_tesnor to same dimension
+        #Then apply the cross attenstion layer
+        self_output = self.cross_attn(input_tensor, ctx_tensor, ctx_attn_mask)
+        attention_output = self.ffn(self_output, input_tensor)
+        return attention_output
+    
+class Self_gated_Layer(nn.Module):
+    def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, hidden_dropout_prob=0.1):
+        super(SelfattLayer, self).__init__()
+        self.self_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
+        self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
+
+    def forward(self, input_tensor, attention_mask=None):
+        # Self attention attends to itself, thus keys and querys are the same (input_tensor).
+        self_output = self.self_attn(input_tensor, input_tensor, attention_mask)
+        attention_output = self.ffn(self_output, input_tensor)
+        return attention_output
+ 
+
