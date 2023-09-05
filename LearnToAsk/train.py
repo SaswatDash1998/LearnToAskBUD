@@ -292,9 +292,11 @@ def main(args, config):
         traindataset = BuilderDataset(args, split='train', encoder_vocab=None)
         train_items = traindataset.items
         train_dataset = MineCraft(train_items, task_name='learn_bin_execute', mode='train')
-        traindataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)       
+        traindataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
         valdataset = BuilderDataset(args, split='val', encoder_vocab=None)
         valid_items = valdataset.items
+        valid_dataset = MineCraft(valid_items, task_name='learn_bin_execute')
+        validdataloader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=True)
         print('Finish data set loading.\n')
     else:
         pass
