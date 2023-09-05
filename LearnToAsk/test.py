@@ -17,7 +17,7 @@ from builder.model import Builder
 from builder.dataloader import BuilderDataset, RawInputs
 from builder.utils_builder import evaluate_metrics
 from utils import *
-from train import MineCraft, computer_acc_each_type
+from train import MineCraft, computer_acc_each_type, computer_bin_acc_each_type
 
 id2action_class = {
     0: 0, 1: 0, 2: 0, 3: 1, 4: 2,
@@ -26,6 +26,11 @@ id2action_class = {
 def main(args, config):
     batch_size = 50
     if args.task_name == 'learn_to_ask':
+        testdataset = BuilderDataset(args, split='test', encoder_vocab=None)
+        test_items = testdataset.items
+        test_dataset = MineCraft(test_items, task_name='learn_to_ask', mode='test')
+        testdataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=True)
+    elif args.task_name == 'learn_bin_execute':
         testdataset = BuilderDataset(args, split='test', encoder_vocab=None)
         test_items = testdataset.items
         test_dataset = MineCraft(test_items, task_name='learn_to_ask', mode='test')
@@ -81,6 +86,39 @@ def main(args, config):
         print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4), round(each_type_acc[0][2]/sum(each_type_acc[0]),4),'\n',\
             round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4), round(each_type_acc[1][2]/sum(each_type_acc[1]),4),'\n',\
             round(each_type_acc[2][0]/sum(each_type_acc[2]),4), round(each_type_acc[2][1]/sum(each_type_acc[2]),4), round(each_type_acc[2][2]/sum(each_type_acc[2]),4))
+        
+    elif args.task_name == 'learn_bin_execute':
+        with torch.no_grad():
+            test_total_actions = 0
+            test_correct = 0
+            predicted_seq = []
+            ground_truth_seq = []
+
+            for i, data in enumerate(tqdm(testdataloader)):
+                utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, labels, location_mask = data
+                """
+                encoder_inputs: [batch_size, max_length]
+                grid_repr_inputs: [batch_size, 8, 11, 9, 11]
+                action_repr_inputs: [batch_size, 11]
+                labels: [batch_size]
+                location_mask: [batch_size, 1089]
+                """
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device))
+                
+                test_loss += loss
+                test_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
+                test_correct += test_correct_batch.item()
+                test_total_actions += len(labels)
+                predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
+                ground_truth_seq.extend(labels.tolist())
+            
+            each_type_acc = computer_bin_acc_each_type(predicted_seq, ground_truth_seq)
+            test_loss = test_loss / test_total_actions
+            test_acc = test_correct / test_total_actions
+        
+        print('Test | Loss: {}, Acc: {}'.format(test_loss, test_acc))
+        print('Acc', each_type_acc)
+        print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4),     '\n',round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4))
     
     elif args.task_name == 'learn_to_ask_or_execute':
         test_pred_seqs = []
