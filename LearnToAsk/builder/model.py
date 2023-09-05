@@ -37,6 +37,9 @@ class Builder(nn.Module):
         if task_name == 'learn_to_ask':
             loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
             return loss, action_type_logits
+        elif task_name == 'learn_bin_execute':
+            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, 'learn_to_ask')
+            return loss, action_type_logits
         else:
             loss, acc, predicted_seq = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
             return loss, acc, predicted_seq
@@ -279,23 +282,27 @@ class ActionDecoder(nn.Module):
 
         # Text 
         utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
+        utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
         
         # World     
         world_repr = self.world_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
         world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
+        world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
 
         # Cross-Attn
+        #print(world_repr.shape)
         for layer in range(1, self.text_layers):
             #utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=None), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, attention_mask=None)
+            utter_vec = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=None)
+            utter_vec = self.text_self_attn[layer](utter_vec, attention_mask=None)
+            #utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, 
             # [batch_size, seq_len, hidden_size]
             # [batch_size, 1089, hidden_size]
 
-        for layer in range(self.text_layers, self.world_layers):
-            world_repr = self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            world_repr = self.world_self_attn[layer](world_repr, attention_mask=None)
+        #for layer in range(self.text_layers, self.world_layers):
+            #world_repr = self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
+            #world_repr = self.world_self_attn[layer](world_repr, attention_mask=None)
 
         color_matrix = self.color_module(utter_vec) # [batch_size, seq_len, 6]
         color_logits = torch.mean(color_matrix, dim=-2) # [batch_size, 6]

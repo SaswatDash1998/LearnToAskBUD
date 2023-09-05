@@ -99,11 +99,13 @@ class Cross_gated_Layer(nn.Module):
         super(Cross_gated_Layer,self).__init__()
         self.cross_attn =Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
         self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
-        self.linear = nn.Linear(ctx_dim,hidden_size)
+        self.linear_ctx = nn.Linear(ctx_dim,hidden_size)
+        self.linear_inp = nn.Linear(hidden_size,hidden_size)
 
     def forward(self, input_tensor, ctx_tensor, ctx_att_mask=None):
         
-        ctx_tensor = self.linear(ctx_tensor)
+        input_tensor = self.linear_inp(input_tensor)
+        ctx_tensor = self.linear_ctx(ctx_tensor)
         multi_tensor = torch.cat((input_tensor, ctx_tensor), dim=1) #multi modal tensor defination
         output = self.cross_attn(multi_tensor, multi_tensor, ctx_att_mask)
         attention_output = self.ffn(output, multi_tensor)
@@ -114,9 +116,11 @@ class Self_gated_Layer(nn.Module):
         super(Self_gated_Layer, self).__init__()
         self.self_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
         self.ffn = FeedForwardLayer(hidden_size, hidden_dropout_prob)
+        self.linear = nn.Linear(hidden_size,hidden_size)
 
     def forward(self, input_tensor, attention_mask=None):
         # Self attention attends to itself, thus keys and querys are the same (input_tensor).
+        input_tensor = self.linear(input_tensor)
         self_output = self.self_attn(input_tensor, input_tensor, attention_mask)
         attention_output = self.ffn(self_output, input_tensor)
         return attention_output
