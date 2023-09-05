@@ -20,10 +20,19 @@ or
 ```
 python train.py --json_data_dir data_path --task_name learn_to_ask_or_execute --saved_models_path model_path
 ```
+or 
+```
+python train.py --json_data_dir data_path --task_name learn_bin_execute --saved_models_path model_path
+```
 
 ## 3, Test
 ```
-python test.py --json_data_dir data_path --saved_models_path model_path
+python test.py --json_data_dir data_path --saved_models_path model_path --task_name learn_to_ask
+```
+or 
+
+```
+python test.py --json_data_dir data_path --saved_models_path model_path --task_name learn_bin_execute
 ```
 
 ## Code Reference
