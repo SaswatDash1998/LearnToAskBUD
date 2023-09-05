@@ -309,10 +309,10 @@ def main(args, config):
     if args.from_trained:
         model.load_state_dict(torch.load(os.path.join(saved_model, "model.pt")))
     
-    print('\n\n')
-    total_params_encoder = count_parameters(model.encoder)
-    total_params_decoder = count_parameters(model.decoder)
-    print('\n\n')
+#     print('\n\n')
+#     total_params_encoder = count_parameters(model.encoder)
+#     total_params_decoder = count_parameters(model.decoder)
+#     print('\n\n')
     
     config['total_params_encoder'] = total_params_encoder
     config['total_params_decoder'] = total_params_decoder
