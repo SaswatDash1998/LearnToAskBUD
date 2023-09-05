@@ -282,19 +282,19 @@ class ActionDecoder(nn.Module):
 
         # Text 
         utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
-        utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
+        #utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
         
         # World     
         world_repr = self.world_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
         world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
-        world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
+        #world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
 
         # Cross-Attn
         #print(world_repr.shape)
         for layer in range(1, self.text_layers):
             #utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            utter_vec = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=None)
+            utter_vec = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask)
             utter_vec = self.text_self_attn[layer](utter_vec, attention_mask=None)
             #utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, 
             # [batch_size, seq_len, hidden_size]
