@@ -1,8 +1,8 @@
 {
   "seed": 0,
   "train_config": {
-    "batch_size": 16,
-    "num_epochs": 30,
+    "batch_size": 32,
+    "num_epochs": 1,
     "warm_up_steps": 1,
     "warm_up_factor": 0.1,
     "beta1": 0.9,
