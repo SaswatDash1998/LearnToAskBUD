@@ -36,8 +36,8 @@ def count_parameters(model):
         param = parameter.numel()
         table.add_row([name, param])
         total_params+=param
-    print(table)
-    print(f"Total Trainable Params: {total_params}")
+    #print(table)
+    #print(f"Total Trainable Params: {total_params}")
     return total_params
 
 def computer_acc_each_type(predicted_seq, ground_truth_seq):
@@ -64,12 +64,8 @@ def computer_bin_acc_each_type(predicted_seq, ground_truth_seq):
     ground_truth_seq = np.array(ground_truth_seq)
     
     execution_seq = predicted_seq[ground_truth_seq == 0]
-    #clarification_seq = predicted_seq[ground_truth_seq == 1]
     other_seq = predicted_seq[ground_truth_seq == 1]
-    
-    #return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2)), \
-        #(sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2)), \
-        #(sum(other_seq==0), sum(other_seq==1), sum(other_seq==2))
+
         
     return (sum(execution_seq==0), sum(execution_seq==1)), \
         (sum(other_seq==0), sum(other_seq==1))
@@ -309,10 +305,10 @@ def main(args, config):
     if args.from_trained:
         model.load_state_dict(torch.load(os.path.join(saved_model, "model.pt")))
     
-#     print('\n\n')
-#     total_params_encoder = count_parameters(model.encoder)
-#     total_params_decoder = count_parameters(model.decoder)
-#     print('\n\n')
+    print('\n\n')
+    total_params_encoder = count_parameters(model.encoder)
+    total_params_decoder = count_parameters(model.decoder)
+    print('\n\n')
     
     config['total_params_encoder'] = total_params_encoder
     config['total_params_decoder'] = total_params_decoder
@@ -462,7 +458,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name) 
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device), args.task_name) 
                
                 optimizer.zero_grad()
                 loss.backward()
@@ -498,7 +494,7 @@ def main(args, config):
                     labels: [batch_size]
                     location_mask: [batch_size, 1089]
                     """
-                    loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name)
+                    loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device), args.task_name)
                     
                     valid_loss += loss
                     valid_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
@@ -545,7 +541,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name) 
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device), args.task_name) 
                
                 optimizer.zero_grad()
                 loss.backward()
@@ -581,7 +577,7 @@ def main(args, config):
                     labels: [batch_size]
                     location_mask: [batch_size, 1089]
                     """
-                    loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device), args.task_name)
+                    loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device), args.task_name)
                     
                     valid_loss += loss
                     valid_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
@@ -617,7 +613,7 @@ def main(args, config):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--seed', default=0, type=int)
-    parser.add_argument('--lr', type=float, default=1e-6)
+    parser.add_argument('--lr', type=float, default=5e-4)
     parser.add_argument('--config_path', type=str, default='./builder/config.json')
     parser.add_argument('--saved_models_path', type=str, default='./default_path', help='path for saving trained models')
     parser.add_argument('--encoder_vocab_path', type=str, default='../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl')
@@ -629,6 +625,7 @@ if __name__ == '__main__':
     parser.add_argument('--beta_0', type=float, default=0.1)
     parser.add_argument('--beta_1', type=float, default=0.8)
     parser.add_argument('--beta_2', type=float, default=0.1)
+    parser.add_argument('--modality', type=str, default="multimodal")
 
     args = parser.parse_args()
     with open(args.config_path, "r") as fp:

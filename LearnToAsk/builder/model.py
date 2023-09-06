@@ -28,17 +28,14 @@ class Builder(nn.Module):
         '''End'''
         self.decoder = ActionDecoder(config['decoder_config'])
 
-    def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, location_mask=None, task_name='learn_to_ask'):
-        #dialogue_repr = self.encoder(encoder_inputs)
-        #print(utterance)
+    def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, modality, location_mask=None, task_name='learn_to_ask'):
         dialogue_repr = self.encoder(utterance)
-        #print("Encoding is", dip.shape)
-        #print("The dialogue encoding shape is", dialogue_repr.shape)
+
         if task_name == 'learn_to_ask':
-            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
+            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, modality, location_mask, task_name)
             return loss, action_type_logits
         elif task_name == 'learn_bin_execute':
-            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, 'learn_to_ask')
+            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, modality, location_mask, 'learn_to_ask')
             return loss, action_type_logits
         else:
             loss, acc, predicted_seq = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
@@ -166,7 +163,7 @@ class ActionDecoder(nn.Module):
         self.beta_1 = config['loss_weight'][1]
         self.beta_2 = config['loss_weight'][2]
 
-    def forward(self, utter_vec, world_repr, last_action, label, location_mask=None, task_name='learn_to_ask'):
+    def forward(self, utter_vec, world_repr, last_action, label, modality, location_mask=None, task_name='learn_to_ask'):
         if task_name == 'learn_to_ask_or_execute':
             """
             utter_vec: [batch_size, seq_len, hidden_size]
@@ -237,9 +234,14 @@ class ActionDecoder(nn.Module):
             last_action: [batch_size, 11]
             label: [batch_size]
             """
-            _, action_type_logits, _ = self._get_logits(utter_vec, world_repr, last_action, location_mask)
-            loss = self.CELoss(action_type_logits, label)
-            return loss, action_type_logits
+            if modality == "multimodal":
+                _, action_type_logits, _ = self._get_logits(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
+            else:
+                _, action_type_logits, _ = self._get_logits_unimodal(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
         else:
             print('Please select a correct task type.')
        
@@ -270,8 +272,11 @@ class ActionDecoder(nn.Module):
         """
         utter_vec: [batch_size, seq_len, hidden_size]
         world_repr: [batch_size, 8, 11, 9, 11]
+        torch.Size([32, 100, 300])
+        torch.Size([32, 8, 11, 9, 11])
         last_action: [batch_size, 11], 11=2+6+3, action_type, color, location
         location_mask: [batch_size, 1089]
+        
         """
         
         #made all attention masks to 0, need to change that
@@ -281,24 +286,20 @@ class ActionDecoder(nn.Module):
             extended_attention_mask = (1.0 - extended_attention_mask) * -10000.0 # [batch_size, 1, 1, 1089]
 
         # Text 
+        #The utterance vector shape here is [32, 100,300]
         utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
-        #utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
         
         # World     
         world_repr = self.world_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
+        #The world vector shape here is [32, 1089,311]
         world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
-        #world_repr = self.world_self_attn[0](world_repr, attention_mask=extended_attention_mask)
 
         # Cross-Attn
-        #print(world_repr.shape)
         for layer in range(1, self.text_layers):
-            #utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
-            utter_vec = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask)
+            utter_vec, world_repr = self.text_cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask), self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
             utter_vec = self.text_self_attn[layer](utter_vec, attention_mask=None)
-            #utter_vec, world_repr = self.text_self_attn[layer](utter_vec, attention_mask=None), self.world_self_attn[layer](world_repr, 
-            # [batch_size, seq_len, hidden_size]
-            # [batch_size, 1089, hidden_size]
+           
 
         #for layer in range(self.text_layers, self.world_layers):
             #world_repr = self.world_cross_attn[layer](world_repr, utter_vec, ctx_att_mask=None)
@@ -309,6 +310,43 @@ class ActionDecoder(nn.Module):
         action_type_matrix = self.action_type_module(utter_vec) # [batch_size, seq_len, 3]
         action_type_logits = torch.mean(action_type_matrix, dim=-2) # [batch_size, 3]
         location_logits = self.location_module(world_repr).squeeze(2) # [batch_size, 1089]
+
+        return location_logits, action_type_logits, color_logits
+    
+    
+    def _get_logits_unimodal(self, utter_vec, world_repr, last_action, location_mask=None):
+        """
+        utter_vec: [batch_size, seq_len, hidden_size]
+        world_repr: [batch_size, 8, 11, 9, 11]
+        torch.Size([32, 100, 300])
+        torch.Size([32, 8, 11, 9, 11])
+        last_action: [batch_size, 11], 11=2+6+3, action_type, color, location
+        location_mask: [batch_size, 1089]
+        
+        """
+        #made all attention masks to 0, need to change that
+        batch_size = utter_vec.shape[0]
+        '''
+        if location_mask is not None:
+            extended_attention_mask = location_mask.unsqueeze(1).unsqueeze(2)
+            extended_attention_mask = (1.0 - extended_attention_mask) * -10000.0 # [batch_size, 1, 1, 1089]
+        '''
+
+        # Text 
+        #The utterance vector shape here is [32, 100,300]
+        utter_vec = self.text_self_attn[0](utter_vec, attention_mask=None)
+
+        # Cross-Attn
+        for layer in range(1, self.text_layers):
+            utter_vec = self.text_self_attn[layer](utter_vec, attention_mask=None)
+           
+        utter_vec = self.text_self_attn[layer](utter_vec, attention_mask=None)
+
+        color_matrix = self.color_module(utter_vec) # [batch_size, seq_len, 6]
+        color_logits = torch.mean(color_matrix, dim=-2) # [batch_size, 6]
+        action_type_matrix = self.action_type_module(utter_vec) # [batch_size, seq_len, 3]
+        action_type_logits = torch.mean(action_type_matrix, dim=-2) # [batch_size, 3]
+        location_logits = torch.mean(action_type_matrix, dim=-2) # [batch_size, 1089]
 
         return location_logits, action_type_logits, color_logits
 
