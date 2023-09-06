@@ -68,7 +68,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device))
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device))
                 
                 test_loss += loss
                 test_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
@@ -103,7 +103,7 @@ def main(args, config):
                 labels: [batch_size]
                 location_mask: [batch_size, 1089]
                 """
-                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), location_mask.to(device))
+                loss, action_type_logits = model(utterance, encoder_inputs.long().to(device), grid_repr_inputs.to(device), action_repr_inputs.to(device), labels.long().to(device), args.modality, location_mask.to(device))
                 
                 test_loss += loss
                 test_correct_batch = (torch.argmax(action_type_logits.cpu(), dim=-1) == labels).sum()
@@ -187,6 +187,7 @@ if __name__ == '__main__':
     parser.add_argument('--json_data_dir', type=str, default="./builder_with_questions_data") 
     parser.add_argument('--task_name', type=str, default="learn_to_ask") 
     parser.add_argument('--load_items', default=True)
+    parser.add_argument('--modality', type=str, default="multimodal")
 
     args = parser.parse_args()
     with open(os.path.join(args.saved_models_path, "config.json"), "r") as fp:
