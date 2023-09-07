@@ -20,13 +20,13 @@ id2color = {v:k for k, v in color2id.items()}
 
 
 class Builder(nn.Module):
-    def __init__(self, config, task_name):
+    def __init__(self, config, vocabulary):
         super(Builder, self).__init__()
         #self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
         '''Add the SBERT here'''
         self.encoder = UtteranceEncoder_SBERT(config["sbert_config"])
         '''End'''
-        self.decoder = ActionDecoder(config['decoder_config'],task_name)
+        self.decoder = ActionDecoder(config['decoder_config'])
 
     def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, modality, location_mask=None, task_name='learn_to_ask'):
         dialogue_repr = self.encoder(utterance)
@@ -122,7 +122,7 @@ class WorldStateEncoderCNN(nn.Module):
 #Also replace the whole model with pre-trained transformers and 
 #few-shot learning methods
 class ActionDecoder(nn.Module):
-    def __init__(self, config, task_name):
+    def __init__(self, config):
         super(ActionDecoder, self).__init__()
         self.text_hidden_size = config['text_hidden_size']
         self.text_dropout = config['text_dropout']
@@ -156,16 +156,8 @@ class ActionDecoder(nn.Module):
         self.location_gru = nn.GRU(input_size=11, hidden_size=1089, num_layers=1, batch_first=True)
         self.location_module = nn.Linear(self.world_hidden_size+11, 1)
         self.color_module = nn.Linear(self.text_hidden_size, 6)
-        if task_name == 'learn_to_ask'
-            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size)
-        elif task_name == 'learn_bin_execute'
-            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size-1)
-        elif task_name == 'builder_clarify'
-            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size+1)
-        else:
-            print('Please select a correct task type.')
+        self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size)
             
-
         self.CELoss = nn.CrossEntropyLoss()
         self.beta_0 = config['loss_weight'][0]
         self.beta_1 = config['loss_weight'][1]

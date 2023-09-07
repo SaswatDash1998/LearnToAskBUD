@@ -634,7 +634,7 @@ if __name__ == '__main__':
     parser.add_argument('--encoder_vocab_path', type=str, default='../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl')
     # Args for dataset
     parser.add_argument('--json_data_dir', type=str, default="./builder_with_questions_data") 
-    parser.add_argument('--task_name', type=str, default="learn_to_ask") # learn_to_ask_or_execute
+    parser.add_argument('--task_name', type=str, default="learn_to_ask")
     parser.add_argument('--load_items', default=True)
     parser.add_argument('--from_trained', default='')
     parser.add_argument('--beta_0', type=float, default=0.1)
@@ -645,8 +645,10 @@ if __name__ == '__main__':
     args = parser.parse_args()
     with open(args.config_path, "r") as fp:
         config = json.load(fp)
-    if args.task_name == 'learn_to_ask_or_execute':
-        config['decoder_config']['action_type_size'] = 5
+    if args.task_name == 'learn_bin_execute':
+        config['decoder_config']['action_type_size'] = 2
+    elif args.task_name == 'builder_clarify':
+        config['decoder_config']['action_type_size'] = 4
     config['decoder_config']['loss_weight'] = (args.beta_0, args.beta_1, args.beta_2)
     config['train_config']['lr'] = args.lr
     config['train_config']['json_data_dir'] = args.json_data_dir
