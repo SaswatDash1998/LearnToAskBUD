@@ -619,7 +619,7 @@ def main(args, config):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--seed', default=0, type=int)
-    parser.add_argument('--lr', type=float, default=5e-4)
+    parser.add_argument('--lr', type=float, default=1e-6)
     parser.add_argument('--config_path', type=str, default='./builder/config.json')
     parser.add_argument('--saved_models_path', type=str, default='./default_path', help='path for saving trained models')
     parser.add_argument('--encoder_vocab_path', type=str, default='../data/vocabulary/glove.42B.300d-lower-1r-speaker-oov_as_unk-all_splits/vocab.pkl')
