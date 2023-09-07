@@ -20,13 +20,13 @@ id2color = {v:k for k, v in color2id.items()}
 
 
 class Builder(nn.Module):
-    def __init__(self, config, vocabulary):
+    def __init__(self, config, task_name):
         super(Builder, self).__init__()
         #self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
         '''Add the SBERT here'''
         self.encoder = UtteranceEncoder_SBERT(config["sbert_config"])
         '''End'''
-        self.decoder = ActionDecoder(config['decoder_config'])
+        self.decoder = ActionDecoder(config['decoder_config'],task_name)
 
     def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, modality, location_mask=None, task_name='learn_to_ask'):
         dialogue_repr = self.encoder(utterance)
@@ -122,7 +122,7 @@ class WorldStateEncoderCNN(nn.Module):
 #Also replace the whole model with pre-trained transformers and 
 #few-shot learning methods
 class ActionDecoder(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, task_name):
         super(ActionDecoder, self).__init__()
         self.text_hidden_size = config['text_hidden_size']
         self.text_dropout = config['text_dropout']
@@ -156,7 +156,15 @@ class ActionDecoder(nn.Module):
         self.location_gru = nn.GRU(input_size=11, hidden_size=1089, num_layers=1, batch_first=True)
         self.location_module = nn.Linear(self.world_hidden_size+11, 1)
         self.color_module = nn.Linear(self.text_hidden_size, 6)
-        self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size)
+        if task_name == 'learn_to_ask'
+            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size)
+        elif task_name == 'learn_bin_execute'
+            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size-1)
+        elif task_name == 'builder_clarify'
+            self.action_type_module = nn.Linear(self.text_hidden_size, self.action_type_size+1)
+        else:
+            print('Please select a correct task type.')
+            
 
         self.CELoss = nn.CrossEntropyLoss()
         self.beta_0 = config['loss_weight'][0]
@@ -164,70 +172,40 @@ class ActionDecoder(nn.Module):
         self.beta_2 = config['loss_weight'][2]
 
     def forward(self, utter_vec, world_repr, last_action, label, modality, location_mask=None, task_name='learn_to_ask'):
-        if task_name == 'learn_to_ask_or_execute':
+
+        if task_name == 'learn_to_ask':
             """
             utter_vec: [batch_size, seq_len, hidden_size]
-            world_repr: [batch_size, action_length, 8, 11, 9, 11]
-            last_action: [batch_size, action_len, 11]
-            label: [batch_size, action_len, 7], where last dim is [location_label, action_type_label, color_label, x, y, z, output_label]
+            world_repr: [batch_size, 8, 11, 9, 11]
+            last_action: [batch_size, 11]
+            label: [batch_size]
             """
-            total_location_loss = 0
-            total_action_type_loss = 0
-            total_color_loss = 0
-
-            total_color = 0
-            total_location = 0
-            total_clarification = 0
-            total_color_correct = 0
-            total_location_correct = 0
-            total_clarification_correct = 0
-            total_action_type_correct = 0
+            if modality == "multimodal":
+                _, action_type_logits, _ = self._get_logits(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
+            else:
+                _, action_type_logits, _ = self._get_logits_unimodal(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
             
-            if not self.training:
-                batch_size, action_len, _ = label.shape
-                predicted_seq = []
-                for k in range(action_len):
-                    location_label, action_type_label, color_label = label[:,k,0], label[:,k,1], label[:,k,2] # [batch_size]
-                    location_logits, action_type_logits, color_logits = self._get_logits(utter_vec, world_repr[:,k], last_action[:,k], location_mask[:,k])
-                    location_loss, action_type_loss, color_loss = self.compute_valid_loss(location_logits, action_type_logits, color_logits, location_label, action_type_label, color_label, self.CELoss)
-                    location_pred, action_type_pred, color_pred = torch.argmax(location_logits, dim=-1), torch.argmax(action_type_logits, dim=-1), torch.argmax(color_logits, dim=-1)
-                    
-                    total_location_loss += location_loss
-                    total_action_type_loss += action_type_loss
-                    total_color_loss += color_loss
-
-                    total_action_type_correct += sum(action_type_pred==action_type_label)
-                    total_location += sum(action_type_label < 2)
-                    total_location_correct += sum(location_pred[action_type_label < 2] == location_label[action_type_label < 2])
-                    total_color += sum(action_type_label == 0)
-                    total_color_correct += sum(color_pred[action_type_label == 0] == color_label[action_type_label == 0])
-                    total_clarification += sum(action_type_label == 3)
-                    total_clarification_correct += sum(action_type_pred[action_type_label == 3] == action_type_label[action_type_label == 3])
-
-                    predicted_seq.append([location_pred, action_type_pred, color_pred])
-                    if action_type_pred >= 2: break
-                return (total_location_loss, total_action_type_loss, total_color_loss), (total_action_type_correct, total_location, total_location_correct, total_color, total_color_correct, total_clarification, total_clarification_correct), predicted_seq
-            else:                
-                location_label, action_type_label, color_label = label[:,0], label[:,1], label[:,2] 
-                location_logits, action_type_logits, color_logits = self._get_logits(utter_vec, world_repr, last_action, location_mask)
-                location_loss, action_type_loss, color_loss = self.compute_loss(location_logits, action_type_logits, color_logits, location_label, action_type_label, color_label, self.CELoss)
-                location_pred, action_type_pred, color_pred = torch.argmax(location_logits, dim=-1), torch.argmax(action_type_logits, dim=-1), torch.argmax(color_logits, dim=-1)
-                    
-                total_location_loss += location_loss.sum()
-                total_action_type_loss += action_type_loss.sum()
-                total_color_loss += color_loss.sum()
-
-                total_action_type_correct += sum(action_type_pred==action_type_label)
-                total_location += sum(action_type_label < 2)
-                total_location_correct += sum(location_pred[action_type_label < 2] == location_label[action_type_label < 2])
-                total_color += sum(action_type_label == 0)
-                total_color_correct += sum(color_pred[action_type_label == 0] == color_label[action_type_label == 0])
-                total_clarification += sum(action_type_label == 3)
-                total_clarification_correct += sum(action_type_pred[action_type_label == 3] == action_type_label[action_type_label == 3])
-                
-                return (total_location_loss, total_action_type_loss, total_color_loss), (total_action_type_correct, total_location, total_location_correct, total_color, total_color_correct, total_clarification, total_clarification_correct), None
-
-        elif task_name == 'learn_to_ask':
+        elif task_name == 'learn_bin_execute':
+            """
+            utter_vec: [batch_size, seq_len, hidden_size]
+            world_repr: [batch_size, 8, 11, 9, 11]
+            last_action: [batch_size, 11]
+            label: [batch_size]
+            """
+            if modality == "multimodal":
+                _, action_type_logits, _ = self._get_logits(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
+            else:
+                _, action_type_logits, _ = self._get_logits_unimodal(utter_vec, world_repr, last_action, location_mask)
+                loss = self.CELoss(action_type_logits, label)
+                return loss, action_type_logits
+            
+        elif task_name == 'builder_clarify':
             """
             utter_vec: [batch_size, seq_len, hidden_size]
             world_repr: [batch_size, 8, 11, 9, 11]

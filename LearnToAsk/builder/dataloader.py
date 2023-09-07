@@ -29,10 +29,10 @@ action2id = {
 	"placement": 0,
 	"removal": 1,
     "stop": 2,
-    "clarification": 3,
-    "other": 4
+    "clarification": 3, #instruction based, task based, verification based
+    "situational":4,  #status, understand, suggestion......post comprehension statements made by builder
+    "other": 5
 }
-
 
 class BuilderDataset(Dataset):
     def __init__(self, args, split, encoder_vocab):
@@ -207,7 +207,15 @@ class BuilderDataset(Dataset):
             world_repr = self.get_repr(tmp_action, perspective_coords)
             grid_repr_input = world_repr[0]
             output_label = world_repr[1]
-            output_label[1] = action2id['clarification'] if (builder_action_label == 3 or builder_action_label == 11) else action2id['other']
+            #output_label[1] = action2id['clarification'] if (builder_action_label == 3 or builder_action_label == 11) else action2id['other']
+            if builder_action_label == 3 or builder_action_label == 11 or builder_action_label == 2 :
+                output_label[1] = action2id['clarification']
+                
+            elif builder_action_label == 7 or builder_action_label == 6 or builder_action_label == 10:
+                output_label[1] = action2id['situational']
+                
+            else:
+                output_label[1] = action2id['other']
             location_mask = world_repr[2]
 
             # Encoder inputs
