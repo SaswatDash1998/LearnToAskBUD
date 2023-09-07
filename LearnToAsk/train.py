@@ -40,7 +40,7 @@ def count_parameters(model):
     #print(f"Total Trainable Params: {total_params}")
     return total_params
 
-def computer_acc_each_type(predicted_seq, ground_truth_seq):
+def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
     """
     predicted_seq: list
     ground_truth_seq: list
@@ -48,45 +48,33 @@ def computer_acc_each_type(predicted_seq, ground_truth_seq):
     predicted_seq = np.array(predicted_seq)
     ground_truth_seq = np.array(ground_truth_seq)
     
-    execution_seq = predicted_seq[ground_truth_seq == 0]
-    clarification_seq = predicted_seq[ground_truth_seq == 1]
-    other_seq = predicted_seq[ground_truth_seq == 2]
-    return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2)), \
-        (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2)), \
-        (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2))
+    if task_name == 'learn_to_ask':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        clarification_seq = predicted_seq[ground_truth_seq == 1]
+        other_seq = predicted_seq[ground_truth_seq == 2]
 
-def computer_bin_acc_each_type(predicted_seq, ground_truth_seq):
-    """
-    predicted_seq: list
-    ground_truth_seq: list
-    """
-    predicted_seq = np.array(predicted_seq)
-    ground_truth_seq = np.array(ground_truth_seq)
-    
-    execution_seq = predicted_seq[ground_truth_seq == 0]
-    other_seq = predicted_seq[ground_truth_seq == 1]
+        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2)), \
+            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2)), \
+            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2))
 
-        
-    return (sum(execution_seq==0), sum(execution_seq==1)), \
-        (sum(other_seq==0), sum(other_seq==1))
+    elif task_name == 'learn_bin_execute':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        other_seq = predicted_seq[ground_truth_seq == 1]
 
-def computer_five_acc_each_type(predicted_seq, ground_truth_seq):
-    """
-    predicted_seq: list
-    ground_truth_seq: list
-    """
-    predicted_seq = np.array(predicted_seq)
-    ground_truth_seq = np.array(ground_truth_seq)
-    
-    execution_seq = predicted_seq[ground_truth_seq == 0]
-    clarification_seq = predicted_seq[ground_truth_seq == 1]
-    sit_seq = predicted_seq[ground_truth_seq == 2]
-    other_seq = predicted_seq[ground_truth_seq == 3]
-    
-    return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2), sum(execution_seq==3)), \
-        (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2), sum(clarification_seq==3)), \
-        (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(sit_seq==3)), \
-        (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
+        return (sum(execution_seq==0), sum(execution_seq==1)), \
+            (sum(other_seq==0), sum(other_seq==1))
+
+    elif task_name == 'builder_clarify':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        clarification_seq = predicted_seq[ground_truth_seq == 1]
+        sit_seq = predicted_seq[ground_truth_seq == 2]
+        other_seq = predicted_seq[ground_truth_seq == 3]
+
+        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2), sum(execution_seq==3)), \
+            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2), sum(clarification_seq==3)), \
+            (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(sit_seq==3)), \
+            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
+
 
 action2id = {
 	"placement": 0,
@@ -437,7 +425,7 @@ def main(args, config):
                     predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
                     ground_truth_seq.extend(labels.tolist())
                 
-                each_type_acc = computer_five_acc_each_type(predicted_seq, ground_truth_seq)
+                each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
 
@@ -521,7 +509,7 @@ def main(args, config):
                     predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
                     ground_truth_seq.extend(labels.tolist())
                 
-                each_type_acc = computer_bin_acc_each_type(predicted_seq, ground_truth_seq)
+                each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
 
@@ -604,7 +592,7 @@ def main(args, config):
                     predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
                     ground_truth_seq.extend(labels.tolist())
                 
-                each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq)
+                each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
 
