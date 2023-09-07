@@ -35,11 +35,11 @@ class Builder(nn.Module):
             loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, modality, location_mask, task_name)
             return loss, action_type_logits
         elif task_name == 'learn_bin_execute':
-            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, modality, location_mask, 'learn_to_ask')
+            loss, action_type_logits = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, modality, location_mask, 'learn_bin_execute')
             return loss, action_type_logits
         else:
-            loss, acc, predicted_seq = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
-            return loss, acc, predicted_seq
+            loss, predicted_seq = self.decoder(dialogue_repr, grid_repr_inputs, action_repr_inputs, label, location_mask, task_name)
+            return loss, predicted_seq
 
 
 class UtteranceEncoder(nn.Module):
