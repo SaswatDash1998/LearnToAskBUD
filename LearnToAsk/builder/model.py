@@ -248,8 +248,7 @@ class ActionDecoder(nn.Module):
         location_mask: [batch_size, 1089]
         
         """
-        
-        #made all attention masks to 0, need to change that
+
         batch_size = utter_vec.shape[0]
         if location_mask is not None:
             extended_attention_mask = location_mask.unsqueeze(1).unsqueeze(2)
@@ -294,7 +293,6 @@ class ActionDecoder(nn.Module):
         location_mask: [batch_size, 1089]
         
         """
-        #made all attention masks to 0, need to change that
         batch_size = utter_vec.shape[0]
         '''
         if location_mask is not None:

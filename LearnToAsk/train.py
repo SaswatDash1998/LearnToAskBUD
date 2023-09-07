@@ -82,10 +82,11 @@ def computer_five_acc_each_type(predicted_seq, ground_truth_seq):
     clarification_seq = predicted_seq[ground_truth_seq == 1]
     sit_seq = predicted_seq[ground_truth_seq == 2]
     other_seq = predicted_seq[ground_truth_seq == 3]
+    
     return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2), sum(execution_seq==3)), \
         (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2), sum(clarification_seq==3)), \
-        (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(clarification_seq==3)), \
-        (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(clarification_seq==3))
+        (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(sit_seq==3)), \
+        (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
 
 action2id = {
 	"placement": 0,
@@ -374,6 +375,8 @@ def main(args, config):
             train_loss = 0
             total_clarification = 0
             total_clarification_correct = 0
+            total_situation = 0
+            total_situation_correct = 0
             total_action_type_correct = 0
             total_actions = 0
             correct = 0
