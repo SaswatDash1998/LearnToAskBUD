@@ -6,6 +6,7 @@ from utils import action_label2action_repr, BuilderActionExample
 import copy
 import matplotlib.pyplot as plt
 import numpy as np
+import torch
 
 stop_action_label = 7*11*9*11
 
@@ -74,11 +75,11 @@ def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
     
 def display_plots(x, list1, list2, task_name, metric, modality):
     
-    list1_c = list1.cpu().numpy()
-    list2_c = list2.cpu().numpy()
+    list1_c = torch.Tensor(list1).cpu().numpy()
+    list2_c = torch.Tensor(list2).cpu().numpy()
     
-    plt.plot(x, list1, label=f'train_{metric}', color='blue')
-    plt.plot(x, list2, label=f'val_{metric}', color='red')
+    plt.plot(x, list1_c, label=f'train_{metric}', color='blue')
+    plt.plot(x, list2_c, label=f'val_{metric}', color='red')
 
     # Adding labels and a legend
     plt.xlabel('Epoch')
@@ -86,10 +87,13 @@ def display_plots(x, list1, list2, task_name, metric, modality):
     plt.legend()
 
     # Displaying the plot
-    if not os.path.exists("model_plots"):
-        os.makedirs("model_plots")
+    plotdir_path = "model_plots"
+    if not os.path.exists(plotdir_path):
+        os.makedirs(plotdir_path)
     plt.title(f'{metric} vs Epoch plot for task {task_name}')
-    plt.savefig(f'{metric}_plot_for_{task_name}_with_{modality}.png')
+    print("Saving the plots")
+    plt.savefig(os.path.join(plotdir_path, f'{metric}_plot_for_{task_name}_with_{modality}.png'))
+    
 
 def compute_metrics(raw_input, action_seq):
     initial_built_config = raw_input.initial_prev_config_raw

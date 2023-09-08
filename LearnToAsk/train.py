@@ -307,7 +307,7 @@ def main(args, config):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print('Using {}'.format(device))
 
-    model = Builder(config, vocabulary=encoder_vocab).to(device)
+    model = Builder(config, vocabulary=encoder_vocab, attn = args.attn).to(device)
 
     if args.from_trained:
         model.load_state_dict(torch.load(os.path.join(saved_model, "model.pt")))
@@ -417,10 +417,12 @@ def main(args, config):
             
             print('Valid | Loss: {}, Acc: {}'.format(valid_loss, valid_acc))
             print('Acc', each_type_acc)
+            '''
             print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),5), round(each_type_acc[0][1]/sum(each_type_acc[0]),5), round(each_type_acc[0][2]/sum(each_type_acc[0]),5), round(each_type_acc[0][3]/sum(each_type_acc[0]),5),'\n',\
                 round(each_type_acc[1][0]/sum(each_type_acc[1]),5), round(each_type_acc[1][1]/sum(each_type_acc[1]),5), round(each_type_acc[1][2]/sum(each_type_acc[1]),5), round(each_type_acc[1][3]/sum(each_type_acc[1]),5),'\n',\
                 round(each_type_acc[2][0]/sum(each_type_acc[2]),5), round(each_type_acc[2][1]/sum(each_type_acc[2]),5), round(each_type_acc[2][2]/sum(each_type_acc[2]),5), round(each_type_acc[2][3]/sum(each_type_acc[2]),5),'\n',\
                 round(each_type_acc[3][0]/sum(each_type_acc[3]),5), round(each_type_acc[3][1]/sum(each_type_acc[3]),5), round(each_type_acc[3][2]/sum(each_type_acc[3]),5), round(each_type_acc[3][3]/sum(each_type_acc[3]),5))
+            '''
 
     elif args.task_name == 'learn_bin_execute':
         for epoch in range(train_config['num_epochs']):
@@ -507,8 +509,9 @@ def main(args, config):
             
             print('Valid | Loss: {}, Acc: {}'.format(valid_loss, valid_acc))
             print('Acc', each_type_acc)
-            
+            '''
             print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4),     '\n',round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4))
+            '''
     
     
     elif args.task_name == 'learn_to_ask':
@@ -596,15 +599,17 @@ def main(args, config):
             
             print('Valid | Loss: {}, Acc: {}'.format(valid_loss, valid_acc))
             print('Acc', each_type_acc)
+            '''
             print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4), round(each_type_acc[0][2]/sum(each_type_acc[0]),4),'\n',\
                 round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4), round(each_type_acc[1][2]/sum(each_type_acc[1]),4),'\n',\
                 round(each_type_acc[2][0]/sum(each_type_acc[2]),4), round(each_type_acc[2][1]/sum(each_type_acc[2]),4), round(each_type_acc[2][2]/sum(each_type_acc[2]),4))
+            '''
     else:
         print('Please select a correct task type.')
         
     epoch = list(range(1,train_config['num_epochs']+1))
-    display_plots(epoch, training_accuracy, validation_accuracy, args.task_name,metric = "accuracy", args.modality)
-    display_plots(x, training_loss, validation_loss, args.task_name, metric = "loss", args.modality)
+    display_plots(epoch, training_accuracy, validation_accuracy, args.task_name, metric = "accuracy", modality = args.modality)
+    display_plots(x, training_loss, validation_loss, args.task_name, metric = "loss", modality = args.modality)
 
     writer.close()
     f_output.close()
@@ -625,8 +630,9 @@ if __name__ == '__main__':
     parser.add_argument('--beta_0', type=float, default=0.1)
     parser.add_argument('--beta_1', type=float, default=0.8)
     parser.add_argument('--beta_2', type=float, default=0.1)
-    parser.add_argument('--modality', type=str, default="multimodal")
-
+    parser.add_argument('--modality', type=str, default="multimodal") #"multimodal" or "unimodal"
+    parser.add_argument('--attn', type=str, default="GSA") #"GSA" or "original"
+    
     args = parser.parse_args()
     with open(args.config_path, "r") as fp:
         config = json.load(fp)

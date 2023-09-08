@@ -20,13 +20,13 @@ id2color = {v:k for k, v in color2id.items()}
 
 
 class Builder(nn.Module):
-    def __init__(self, config, vocabulary):
+    def __init__(self, config, vocabulary, attn):
         super(Builder, self).__init__()
         #self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
         '''Add the SBERT here'''
         self.encoder = UtteranceEncoder_SBERT(config["sbert_config"])
         '''End'''
-        self.decoder = ActionDecoder(config['decoder_config'])
+        self.decoder = ActionDecoder(config['decoder_config'], attn)
 
     def forward(self, utterance, encoder_inputs, grid_repr_inputs, action_repr_inputs, label, modality, location_mask=None, task_name='learn_to_ask'):
         dialogue_repr = self.encoder(utterance)
@@ -122,7 +122,7 @@ class WorldStateEncoderCNN(nn.Module):
 #Also replace the whole model with pre-trained transformers and 
 #few-shot learning methods
 class ActionDecoder(nn.Module):
-    def __init__(self, config):
+    def __init__(self, config, attn):
         super(ActionDecoder, self).__init__()
         self.text_hidden_size = config['text_hidden_size']
         self.text_dropout = config['text_dropout']
@@ -137,21 +137,25 @@ class ActionDecoder(nn.Module):
         self.cell_state_size = config['cell_state_size']
         self.action_type_size = config['action_type_size']
         self.action_type_size = config['action_type_size']
-        '''
-        self.text_cross_attn = nn.ModuleList([CrossattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
-        self.text_self_attn = nn.ModuleList([SelfattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
+        try:
+            if attn == "original":
+                self.text_cross_attn = nn.ModuleList([CrossattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
+                self.text_self_attn = nn.ModuleList([SelfattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
 
-        self.world_encoder = WorldStateEncoderCNN(config)
-        self.world_cross_attn = nn.ModuleList([CrossattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
-        self.world_self_attn = nn.ModuleList([SelfattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
-        '''
-        
-        self.text_cross_attn = nn.ModuleList([Cross_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
-        self.text_self_attn = nn.ModuleList([Self_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
+                self.world_encoder = WorldStateEncoderCNN(config)
+                self.world_cross_attn = nn.ModuleList([CrossattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
+                self.world_self_attn = nn.ModuleList([SelfattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
 
-        self.world_encoder = WorldStateEncoderCNN(config)
-        self.world_cross_attn = nn.ModuleList([Cross_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
-        self.world_self_attn = nn.ModuleList([Self_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
+            elif attn == "GSA":
+                self.text_cross_attn = nn.ModuleList([Cross_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
+                self.text_self_attn = nn.ModuleList([Self_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
+
+                self.world_encoder = WorldStateEncoderCNN(config)
+                self.world_cross_attn = nn.ModuleList([Cross_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
+                self.world_self_attn = nn.ModuleList([Self_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
+            
+        except Exception as e:
+            print(f"Please Select a correct model and has error {e}")
         
         self.location_gru = nn.GRU(input_size=11, hidden_size=1089, num_layers=1, batch_first=True)
         self.location_module = nn.Linear(self.world_hidden_size+11, 1)
@@ -328,7 +332,6 @@ class SelfattLayer(nn.Module):
     def forward(self, input_tensor, attention_mask=None):
         # Self attention attends to itself, thus keys and querys are the same (input_tensor).
         self_output = self.self_attn(input_tensor, input_tensor, attention_mask)
-        print(self_output.shape)
         attention_output = self.ffn(self_output, input_tensor)
         return attention_output
 
