@@ -122,7 +122,7 @@ def main(args, config):
         print('Acc', each_type_acc)
         print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4),     '\n',round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4))
     
-    elif args.task_name == 'learn_to_ask_or_execute':
+    elif args.task_name == 'builder_clarify':
         with torch.no_grad():
             test_total_actions = 0
             test_correct = 0
