@@ -15,9 +15,9 @@ from tensorboardX import SummaryWriter
 from builder.vocab import Vocabulary
 from builder.model import Builder
 from builder.dataloader import BuilderDataset, RawInputs
-from builder.utils_builder import evaluate_metrics
+from builder.utils_builder import evaluate_metrics, computer_acc_each_type
 from utils import *
-from train import MineCraft, computer_acc_each_type, computer_acc_each_type
+from train import MineCraft
 
 id2action_class = {
     0: 0, 1: 0, 2: 0, 3: 1, 4: 2,
@@ -79,7 +79,7 @@ def main(args, config):
                 predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
                 ground_truth_seq.extend(labels.tolist())
             
-            each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq)
+            each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
             test_loss = test_loss / test_total_actions
             test_acc = test_correct / test_total_actions
         
@@ -114,7 +114,7 @@ def main(args, config):
                 predicted_seq.extend(torch.argmax(action_type_logits.cpu(), dim=-1).tolist())
                 ground_truth_seq.extend(labels.tolist())
             
-            each_type_acc = computer_bin_acc_each_type(predicted_seq, ground_truth_seq)
+            each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
             test_loss = test_loss / test_total_actions
             test_acc = test_correct / test_total_actions
         
