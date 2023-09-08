@@ -1,8 +1,11 @@
 import re
+import os
 from builder.decoding import update_built_config, is_feasible_action, update_action_history
 from builder.diff import diff, get_diff, dict_to_tuple
 from utils import action_label2action_repr, BuilderActionExample
 import copy
+import matplotlib.pyplot as plt
+import numpy as np
 
 stop_action_label = 7*11*9*11
 
@@ -32,6 +35,61 @@ def compute_action_prf(fn, fp, tp):
     action_recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
     action_f1 = ((2 * action_precision * action_recall) / (action_precision + action_recall)) if (action_precision + action_recall) > 0 else 0.0
     return action_precision, action_recall, action_f1
+
+def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
+    """
+    predicted_seq: list
+    ground_truth_seq: list
+    """
+    predicted_seq = np.array(predicted_seq)
+    ground_truth_seq = np.array(ground_truth_seq)
+    
+    if task_name == 'learn_to_ask':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        clarification_seq = predicted_seq[ground_truth_seq == 1]
+        other_seq = predicted_seq[ground_truth_seq == 2]
+
+        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2)), \
+            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2)), \
+            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2))
+
+    elif task_name == 'learn_bin_execute':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        other_seq = predicted_seq[ground_truth_seq == 1]
+
+        return (sum(execution_seq==0), sum(execution_seq==1)), \
+            (sum(other_seq==0), sum(other_seq==1))
+
+    elif task_name == 'builder_clarify':
+        execution_seq = predicted_seq[ground_truth_seq == 0]
+        clarification_seq = predicted_seq[ground_truth_seq == 1]
+        sit_seq = predicted_seq[ground_truth_seq == 2]
+        other_seq = predicted_seq[ground_truth_seq == 3]
+
+        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2), sum(execution_seq==3)), \
+            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2), sum(clarification_seq==3)), \
+            (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(sit_seq==3)), \
+            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
+    
+    
+def display_plots(x, list1, list2, task_name, metric, modality):
+    
+    list1_c = list1.cpu().numpy()
+    list2_c = list2.cpu().numpy()
+    
+    plt.plot(x, list1, label=f'train_{metric}', color='blue')
+    plt.plot(x, list2, label=f'val_{metric}', color='red')
+
+    # Adding labels and a legend
+    plt.xlabel('Epoch')
+    plt.ylabel(f'{metric}')
+    plt.legend()
+
+    # Displaying the plot
+    if not os.path.exists("model_plots"):
+        os.makedirs("model_plots")
+    plt.title(f'{metric} vs Epoch plot for task {task_name}')
+    plt.savefig(f'{metric}_plot_for_{task_name}_with_{modality}.png')
 
 def compute_metrics(raw_input, action_seq):
     initial_built_config = raw_input.initial_prev_config_raw
@@ -144,6 +202,7 @@ def convert_to_scalar_label(pred):
     else:
         return int(location_pred*7+color_pred)
 
+    
 
 # bounds of the build region
 x_min = -5

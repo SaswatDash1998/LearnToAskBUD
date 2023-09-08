@@ -15,7 +15,8 @@ from tensorboardX import SummaryWriter
 from builder.vocab import Vocabulary
 from builder.model import Builder
 from builder.dataloader import BuilderDataset, RawInputs
-from builder.utils_builder import evaluate_metrics
+from builder.utils_builder import evaluate_metrics, computer_acc_each_type,\
+                                  display_plots
 from utils import *
 
 
@@ -40,40 +41,7 @@ def count_parameters(model):
     #print(f"Total Trainable Params: {total_params}")
     return total_params
 
-def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
-    """
-    predicted_seq: list
-    ground_truth_seq: list
-    """
-    predicted_seq = np.array(predicted_seq)
-    ground_truth_seq = np.array(ground_truth_seq)
-    
-    if task_name == 'learn_to_ask':
-        execution_seq = predicted_seq[ground_truth_seq == 0]
-        clarification_seq = predicted_seq[ground_truth_seq == 1]
-        other_seq = predicted_seq[ground_truth_seq == 2]
 
-        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2)), \
-            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2)), \
-            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2))
-
-    elif task_name == 'learn_bin_execute':
-        execution_seq = predicted_seq[ground_truth_seq == 0]
-        other_seq = predicted_seq[ground_truth_seq == 1]
-
-        return (sum(execution_seq==0), sum(execution_seq==1)), \
-            (sum(other_seq==0), sum(other_seq==1))
-
-    elif task_name == 'builder_clarify':
-        execution_seq = predicted_seq[ground_truth_seq == 0]
-        clarification_seq = predicted_seq[ground_truth_seq == 1]
-        sit_seq = predicted_seq[ground_truth_seq == 2]
-        other_seq = predicted_seq[ground_truth_seq == 3]
-
-        return (sum(execution_seq==0), sum(execution_seq==1), sum(execution_seq==2), sum(execution_seq==3)), \
-            (sum(clarification_seq==0), sum(clarification_seq==1), sum(clarification_seq==2), sum(clarification_seq==3)), \
-            (sum(sit_seq==0), sum(sit_seq==1), sum(sit_seq==2), sum(sit_seq==3)), \
-            (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
 
 
 action2id = {
@@ -355,7 +323,11 @@ def main(args, config):
         json.dump(config, f)
 
     optimizer = optim.Adam(model.parameters(), lr=train_config["lr"], betas=(train_config["beta1"], train_config["beta2"]))
-
+    
+    training_accuracy =[]
+    training_loss = []
+    validation_accuracy = []
+    validation_loss = []
     if args.task_name == 'builder_clarify':
         for epoch in range(train_config['num_epochs']):
             print("Training...")
@@ -390,6 +362,9 @@ def main(args, config):
             
             train_loss = train_loss / total_actions
             train_acc = correct / total_actions
+            
+            training_loss.append(train_loss)
+            training_accuracy.append(train_acc)
             
             print('Train | Loss: {}, Acc: {}'.format(train_loss, train_acc))
 
@@ -428,7 +403,10 @@ def main(args, config):
                 each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
-
+                
+                validation_accuracy.append(valid_acc)
+                validation_loss.append(valid_loss)
+                
                 if valid_acc > max_acc:
                     print("Saving model at {}".format(os.path.join(saved_model, "model.pt")))
                     torch.save(model.state_dict(), os.path.join(saved_model, "model.pt"))
@@ -477,6 +455,9 @@ def main(args, config):
             train_loss = train_loss / total_actions
             train_acc = correct / total_actions
             
+            training_loss.append(train_loss)
+            training_accuracy.append(train_acc)
+            
             print('Train | Loss: {}, Acc: {}'.format(train_loss, train_acc))
 
             model.eval()
@@ -512,6 +493,9 @@ def main(args, config):
                 each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
+                
+                validation_accuracy.append(valid_acc)
+                validation_loss.append(valid_loss)
 
                 if valid_acc > max_acc:
                     print("Saving model at {}".format(os.path.join(saved_model, "model.pt")))
@@ -560,6 +544,9 @@ def main(args, config):
             train_loss = train_loss / total_actions
             train_acc = correct / total_actions
             
+            training_loss.append(train_loss)
+            training_accuracy.append(train_acc)
+            
             print('Train | Loss: {}, Acc: {}'.format(train_loss, train_acc))
 
             model.eval()
@@ -595,6 +582,9 @@ def main(args, config):
                 each_type_acc = computer_acc_each_type(predicted_seq, ground_truth_seq, args.task_name)
                 valid_loss = valid_loss / valid_total_actions
                 valid_acc = valid_correct / valid_total_actions
+                
+                validation_accuracy.append(valid_acc)
+                validation_loss.append(valid_loss)
 
                 if valid_acc > max_acc:
                     print("Saving model at {}".format(os.path.join(saved_model, "model.pt")))
@@ -611,6 +601,10 @@ def main(args, config):
                 round(each_type_acc[2][0]/sum(each_type_acc[2]),4), round(each_type_acc[2][1]/sum(each_type_acc[2]),4), round(each_type_acc[2][2]/sum(each_type_acc[2]),4))
     else:
         print('Please select a correct task type.')
+        
+    epoch = list(range(1,train_config['num_epochs']+1))
+    display_plots(epoch, training_accuracy, validation_accuracy, args.task_name,metric = "accuracy", args.modality)
+    display_plots(x, training_loss, validation_loss, args.task_name, metric = "loss", args.modality)
 
     writer.close()
     f_output.close()
