@@ -6,7 +6,7 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 sys.path.append('..')
 from utils import *
 from builder.UtteranceEncoder_sent import UtteranceEncoder_SBERT
-from builder.GSA import GatedAttention, CrossGatedLayer, SelfGatedLayer
+from builder.GSA import CrossGatedLayer, SelfGatedLayer
 from builder.CA_SA import CrossattLayer, SelfattLayer
 
 color2id = {
