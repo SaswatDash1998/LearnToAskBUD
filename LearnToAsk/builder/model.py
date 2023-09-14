@@ -6,7 +6,7 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 sys.path.append('..')
 from utils import *
 from builder.UtteranceEncoder_sent import UtteranceEncoder_SBERT
-from builder.GSA import Gated_Attention, Cross_gated_Layer, Self_gated_Layer
+from builder.GSA import GatedAttention, CrossGatedLayer, SelfGatedLayer
 from builder.CA_SA import CrossattLayer, SelfattLayer
 
 color2id = {
@@ -148,11 +148,11 @@ class ActionDecoder(nn.Module):
                 self.world_self_attn = nn.ModuleList([SelfattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
 
             elif attn == "GSA":
-                self.text_cross_attn = nn.ModuleList([Cross_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
-                self.text_self_attn = nn.ModuleList([Self_gated_Layer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
+                self.text_cross_attn = nn.ModuleList([CrossGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
+                self.text_self_attn = nn.ModuleList([SelfGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
 
-                self.world_cross_attn = nn.ModuleList([Cross_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
-                self.world_self_attn = nn.ModuleList([Self_gated_Layer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
+                self.world_cross_attn = nn.ModuleList([CrossGatedLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout, self.text_hidden_size) for _ in range(self.world_layers)])
+                self.world_self_attn = nn.ModuleList([SelfGatedLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
             
         except Exception as e:
             print(f"Please Select a correct model and has error {e}")
