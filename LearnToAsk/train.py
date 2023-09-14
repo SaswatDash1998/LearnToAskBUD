@@ -608,8 +608,8 @@ def main(args, config):
         print('Please select a correct task type.')
         
     epoch = list(range(1,train_config['num_epochs']+1))
-    display_plots(epoch, training_accuracy, validation_accuracy, args.task_name, metric = "accuracy", modality = args.modality)
-    display_plots(x, training_loss, validation_loss, args.task_name, metric = "loss", modality = args.modality)
+    display_plots(epoch, training_accuracy, validation_accuracy, args.task_name, metric = "accuracy", args.modality, args.attn)
+    display_plots(epoch, training_loss, validation_loss, args.task_name, metric = "loss", args.modality, args.attn)
 
     writer.close()
     f_output.close()
