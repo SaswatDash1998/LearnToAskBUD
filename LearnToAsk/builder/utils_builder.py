@@ -75,6 +75,8 @@ def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
     
 def display_plots(x, list1, list2, task_name, metric, modality, attn):
     
+    plt.figure()
+    
     list1_c = torch.Tensor(list1).cpu().numpy()
     list2_c = torch.Tensor(list2).cpu().numpy()
     
