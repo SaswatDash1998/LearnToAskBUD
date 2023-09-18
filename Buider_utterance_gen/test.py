@@ -12,7 +12,6 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-import evaluate
 
 from builder.vocab import Vocabulary
 from builder.model import Builder
@@ -27,12 +26,6 @@ from bleu import compute_bleu
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-def metric_computation(prediction, references, metric):
-    metric = evaluate.load(metric)
-    result = metric.compute(predictions=prediction,
-                            references=references)
-
-    return result
 
 def multinomial_decode(decoder,encoder_context, last_hidden ,decoder_vocab,  max_length = 50):
         
@@ -44,7 +37,7 @@ def multinomial_decode(decoder,encoder_context, last_hidden ,decoder_vocab,  max
         decoder_output = decoder(
             decoder_input.view(1,-1).to(device), encoder_context, last_hidden
         )
-        m = nn.Softmax()
+        m = nn.Softmax(dim = -1)
         decoder_output = m(decoder_output)
         sampled_word = torch.multinomial(decoder_output, 1)
         sentence.append(sampled_word.item())
@@ -116,14 +109,12 @@ def main(args, config):
             return list(map(lambda x: list(map(lambda y: decoder_vocab.idx2word[y.item()], x)), ground_truth_utterance))[0][:-1]
         
         reference_corpus = list(map(lambda x: [wordify_ground_truth_utterance(x["ground_truth_utterance"])], generated_utterance))
-        translation_corpus_1 = list(map(lambda x: x["generated_utterance"][0], generated_utterance))
-        translation_corpus_2 = list(map(lambda x: x["generated_utterance"][1], generated_utterance))
-        translation_corpus_3 = list(map(lambda x: x["generated_utterance"][2], generated_utterance))
+        translation_corpus = list(map(lambda x: x["generated_utterance"][0], generated_utterance))
         
-        bleu_1_results = compute_bleu(reference_corpus, translation_corpus_1, max_order=1, smooth=True)
-        bleu_2_results = compute_bleu(reference_corpus, translation_corpus_1, max_order=2, smooth=True)
-        bleu_3_results = compute_bleu(reference_corpus, translation_corpus_1, max_order=3, smooth=True)
-        bleu_4_results = compute_bleu(reference_corpus, translation_corpus_1, max_order=4, smooth=True)
+        bleu_1_results = compute_bleu(reference_corpus, translation_corpus, max_order=1, smooth=True)
+        bleu_2_results = compute_bleu(reference_corpus, translation_corpus, max_order=2, smooth=True)
+        bleu_3_results = compute_bleu(reference_corpus, translation_corpus, max_order=3, smooth=True)
+        bleu_4_results = compute_bleu(reference_corpus, translation_corpus, max_order=4, smooth=True)
         
         print("Bleu-1:")
         print(bleu_1_results)

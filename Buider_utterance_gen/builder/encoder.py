@@ -127,6 +127,7 @@ class Encoder(nn.Module):
         
         self.text_self_attn = nn.ModuleList([SelfGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
         self.world_self_attn = nn.ModuleList([SelfGatedLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
+        #self.world_self_attn = SelfGatedLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout)
         self.cross_attn = nn.ModuleList([CrossGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
         
     def forward(self, encoder_inputs, world_repr, last_action, location_mask):
@@ -142,6 +143,7 @@ class Encoder(nn.Module):
         world_repr = self.world_state_encoder(world_repr)
         world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
         world_repr = self.world_self_attn[0](world_repr, attention_mask=None)
+
         
         for layer in range(1,self.text_layers):
             encoded_inputs = self.cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask)
