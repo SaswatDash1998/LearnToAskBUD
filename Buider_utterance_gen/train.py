@@ -144,6 +144,8 @@ def main(args, config):
     optimizer_encoder = optim.Adam(encoder.parameters(), lr=train_config["lr"], betas=(train_config["beta1"], train_config["beta2"]))
     optimizer_decoder = optim.Adam(decoder.parameters(), lr=train_config["lr"], betas=(train_config["beta1"], train_config["beta2"]))
     criterion = nn.CrossEntropyLoss()
+    
+    best_val_loss = None
 
     for epoch in range(train_config['num_epochs']):
         print("Training...")
@@ -191,7 +193,6 @@ def main(args, config):
         decoder.eval()
         total_val_loss = 0.0
         total_val_tokens = 0.0
-        best_val_loss = None
         
         with torch.no_grad():
 

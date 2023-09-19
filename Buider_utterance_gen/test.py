@@ -22,7 +22,7 @@ from train import MineCraft
 
 from builder.encoder import Encoder
 from builder.decoder import Decoder
-from bleu import compute_bleu
+from nltk.translate.bleu_score import corpus_bleu, SmoothingFunction
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
@@ -111,19 +111,21 @@ def main(args, config):
         reference_corpus = list(map(lambda x: [wordify_ground_truth_utterance(x["ground_truth_utterance"])], generated_utterance))
         translation_corpus = list(map(lambda x: x["generated_utterance"][0], generated_utterance))
         
-        bleu_1_results = compute_bleu(reference_corpus, translation_corpus, max_order=1, smooth=True)
-        bleu_2_results = compute_bleu(reference_corpus, translation_corpus, max_order=2, smooth=True)
-        bleu_3_results = compute_bleu(reference_corpus, translation_corpus, max_order=3, smooth=True)
-        bleu_4_results = compute_bleu(reference_corpus, translation_corpus, max_order=4, smooth=True)
+        sf = SmoothingFunction()
         
+        bleu_1 = corpus_bleu(reference_corpus, translation_corpus, weights = (1,0,0,0), smoothing_function=sf.method1)
+        bleu_2 = corpus_bleu(reference_corpus, translation_corpus, weights = (0,1,0,0), smoothing_function=sf.method1)
+        bleu_3 = corpus_bleu(reference_corpus, translation_corpus, weights = (0,0,1,0), smoothing_function=sf.method1)
+        bleu_4 = corpus_bleu(reference_corpus, translation_corpus, weights = (0,0,0,1), smoothing_function=sf.method1)
+
         print("Bleu-1:")
-        print(bleu_1_results)
+        print(bleu_1)
         print("Bleu-2:")
-        print(bleu_2_results)
+        print(bleu_2)
         print("Bleu-3:")
-        print(bleu_3_results)
+        print(bleu_3)
         print("Bleu-4:")
-        print(bleu_4_results)
+        print(bleu_4)
 
             
 
