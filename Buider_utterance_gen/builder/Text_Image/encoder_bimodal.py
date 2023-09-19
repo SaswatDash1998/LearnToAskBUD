@@ -3,7 +3,7 @@ import torch, sys
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
-from builder.GSA_bimodal import Gated_Attention, CrossGatedLayer, SelfGatedLayer
+from .GSA_bimodal import Gated_Attention, CrossGatedLayer, SelfGatedLayer
 
 class Utterance_encoder(nn.Module):
 

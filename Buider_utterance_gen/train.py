@@ -21,7 +21,7 @@ from utils import *
 from builder.Text_.encoder import Encoder
 from builder.Text_.decoder import Decoder
 from builder.Text_Image.encoder_bimodal import Encoder_B
-from builder.text_Image.decoder_bimodal import Decoder_B
+from builder.Text_Image.decoder_bimodal import Decoder_B
 
 def seed_torch(seed):
     random.seed(seed)
@@ -133,7 +133,6 @@ def main(args, config):
     optimizer_decoder = optim.Adam(decoder.parameters(), lr=train_config["lr"], betas=(train_config["beta1"], train_config["beta2"]))
     criterion = nn.CrossEntropyLoss()
     
-    best_val_loss = None
 
     for epoch in range(train_config['num_epochs']):
         print("Training...")
@@ -208,6 +207,7 @@ def main(args, config):
         with torch.no_grad():
 
             for i, data in enumerate(tqdm(valid_dataloader)):
+                best_val_loss = None
                 encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
                 
                 if args.modality == "text":
