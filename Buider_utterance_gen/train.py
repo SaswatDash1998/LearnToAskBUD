@@ -20,7 +20,8 @@ from builder.utils_builder import evaluate_metrics
 from utils import *
 from builder.encoder import Encoder
 from builder.decoder import Decoder
-
+from builder.encoder_bimodal import Encoder_B
+from builder.decoder_bimodal import Decoder_B
 
 def seed_torch(seed):
     random.seed(seed)
@@ -57,26 +58,7 @@ class MineCraft(Dataset):
             action_repr_inputs: [act_len, 11]
             location_mask: [act_len, 1089]
             labels: [act_len, 7]
-            """
-            
-#             with open(args.decoder_vocab_path, 'rb') as f:
-#                 decoder_vocab = pickle.load(f)
-
-#             padding_value = torch.tensor(decoder_vocab.word2idx['<pad>'])
-            
-#             if decoder_inputs.size(0) > 100:
-#                 decoder_inputs = decoder_inputs[-100:]
-
-#             while decoder_inputs.size(0) < 100:
-#                 decoder_inputs = torch.cat((decoder_inputs, padding_value.unsqueeze(0)), dim=0)
-            
-#             if decoder_outputs.size(0) > 100:
-#                 decoder_outputs = decoder_outputs[-100:]
-
-#             while decoder_inputs.size(0) < 100:
-#                 decoder_outputs = torch.cat((decoder_outputs, padding_value.unsqueeze(0)), dim=0)
-
-                
+            """               
             self.inputs.append((
                 encoder_inputs,  # [100]
                 decoder_inputs, 
@@ -124,8 +106,14 @@ def main(args, config):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print('Using {}'.format(device))
 
-    encoder = Encoder(encoder_vocab, config).to(device)
-    decoder = Decoder(decoder_vocab, config).to(device)
+    if args.modality == "text":
+        encoder = Encoder(encoder_vocab, config).to(device)
+        decoder = Decoder(decoder_vocab, config).to(device)
+        
+    else:
+        encoder = Encoder_B(encoder_vocab, config).to(device)
+        decoder = Decoder_B(decoder_vocab, config).to(device)
+    
 
     if args.from_trained:
         encoder.load_state_dict(torch.load(os.path.join(saved_model, "encoder.pt")))
@@ -164,26 +152,49 @@ def main(args, config):
             labels: [batch_size, 7]
             location_mask: [batch_size, 1089]
             """
-            encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
-            
-            encoder_context_ = cnxt[-1]
-            last_hidden = tuple(h.to(device) for h in encoder_context)
-            
-            loss = 0.0
-            for l in range(len(decoder_inputs[0])):
-                decoder_input = decoder_inputs[0][l].view(1, -1)
-                out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden)
-                loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
-            
-            
-            norm_loss = loss/float(len(decoder_inputs[0]))
-            optimizer_encoder.zero_grad()
-            optimizer_decoder.zero_grad()
-            norm_loss.backward()
-            total_tokens += len(decoder_inputs[0])
-            optimizer_encoder.step()
-            optimizer_decoder.step()
-            total_loss += loss.item()
+            if args.modality == "text":
+                encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                encoder_context_ = cnxt[-1]
+                last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                loss = 0.0
+                for l in range(len(decoder_inputs[0])):
+                    decoder_input = decoder_inputs[0][l].view(1, -1)
+                    out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden)
+                    loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
+
+
+                norm_loss = loss/float(len(decoder_inputs[0]))
+                optimizer_encoder.zero_grad()
+                optimizer_decoder.zero_grad()
+                norm_loss.backward()
+                total_tokens += len(decoder_inputs[0])
+                optimizer_encoder.step()
+                optimizer_decoder.step()
+                total_loss += loss.item()
+                
+            else:
+                encoded_outs, encoder_context, cnxt, weights = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                encoder_context_ = cnxt[-1]
+                last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                loss = 0.0
+                for l in range(len(decoder_inputs[0])):
+                    decoder_input = decoder_inputs[0][l].view(1, -1)
+                    out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden, weights.to(device))
+                    loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
+
+
+                norm_loss = loss/float(len(decoder_inputs[0]))
+                optimizer_encoder.zero_grad()
+                optimizer_decoder.zero_grad()
+                norm_loss.backward()
+                total_tokens += len(decoder_inputs[0])
+                optimizer_encoder.step()
+                optimizer_decoder.step()
+                total_loss += loss.item()
             
             
         print(total_loss/total_tokens)
@@ -199,21 +210,38 @@ def main(args, config):
             for i, data in enumerate(tqdm(valid_dataloader)):
                 encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
                 
-                encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
-                
-                encoder_context_ = cnxt[-1]
-                last_hidden = tuple(h.to(device) for h in encoder_context)
-                
-                v_loss = 0.0
-                for l in range(len(decoder_inputs[0])):
-                    decoder_input = decoder_inputs[0][l].view(1, -1)
-                    out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden)
-                    v_loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
+                if args.modality == "text":
+                    encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                    encoder_context_ = cnxt[-1]
+                    last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                    v_loss = 0.0
+                    for l in range(len(decoder_inputs[0])):
+                        decoder_input = decoder_inputs[0][l].view(1, -1)
+                        out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden)
+                        v_loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
 
 
-                norm_loss = v_loss/float(len(decoder_inputs[0]))
-                total_val_tokens += len(decoder_inputs[0])
-                total_val_loss += loss.item()
+                    norm_loss = v_loss/float(len(decoder_inputs[0]))
+                    total_val_tokens += len(decoder_inputs[0])
+                    total_val_loss += loss.item()
+                else:
+                    encoded_outs, encoder_context, cnxt, weights = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                    encoder_context_ = cnxt[-1]
+                    last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                    v_loss = 0.0
+                    for l in range(len(decoder_inputs[0])):
+                        decoder_input = decoder_inputs[0][l].view(1, -1)
+                        out = decoder(decoder_input.long().to(device), encoder_context_.to(device), last_hidden, weights.to(device))
+                        v_loss += criterion(out, decoder_outputs[0][l].view(1).long().to(device))
+
+                    norm_loss = v_loss/float(len(decoder_inputs[0]))
+                    total_val_tokens += len(decoder_inputs[0])
+                    total_val_loss += loss.item()
+
 
             print(total_val_loss/total_val_tokens)
             
@@ -238,6 +266,7 @@ if __name__ == '__main__':
     parser.add_argument('--json_data_dir', type=str, default="builder_data_with_glove") 
     parser.add_argument('--load_items', default=True, action='store_false')
     parser.add_argument('--from_trained', default='')
+    parser.add_argument('--modality', type=str, default="text") 
 
     args = parser.parse_args()
     with open(args.config_path, "r") as fp:
