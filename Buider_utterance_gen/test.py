@@ -20,10 +20,10 @@ from builder.utils_builder import evaluate_metrics
 from utils import *
 from train import MineCraft
 
-from builder.encoder import Encoder
-from builder.decoder import Decoder
-from builder.encoder_bimodal import Encoder_B
-from builder.decoder_bimodal import Decoder_B
+from builder.Text_.encoder import Encoder
+from builder.Text_.decoder import Decoder
+from builder.Text_Image.encoder_bimodal import Encoder_B
+from builder.text_Image.decoder_bimodal import Decoder_B
 from nltk.translate.bleu_score import corpus_bleu, SmoothingFunction
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

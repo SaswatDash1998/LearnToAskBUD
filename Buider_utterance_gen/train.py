@@ -18,10 +18,10 @@ from builder.model import Builder
 from builder.dataloader import BuilderDataset, RawInputs
 from builder.utils_builder import evaluate_metrics
 from utils import *
-from builder.encoder import Encoder
-from builder.decoder import Decoder
-from builder.encoder_bimodal import Encoder_B
-from builder.decoder_bimodal import Decoder_B
+from builder.Text_.encoder import Encoder
+from builder.Text_.decoder import Decoder
+from builder.Text_Image.encoder_bimodal import Encoder_B
+from builder.text_Image.decoder_bimodal import Decoder_B
 
 def seed_torch(seed):
     random.seed(seed)
