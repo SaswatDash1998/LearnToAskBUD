@@ -38,9 +38,7 @@ class Decoder_B(nn.Module):
         self.embed_dropout = nn.Dropout(self.dropout)
         self.concat_embedding_size = self.final_embedding_size+self.input_encoding_size
         self.concat_hidden_size = self.rnn_hidden_size+self.hidden_encoding_size
-        
-        #self.concat_embedding_size = 600
-        #self.concat_hidden_size = 600
+
         self.rnn = nn.LSTM(self.concat_embedding_size, self.concat_hidden_size, self.num_hidden_layers, dropout=self.dropout, batch_first=True)
         
         self.out = nn.Linear(self.concat_hidden_size, self.output_size)

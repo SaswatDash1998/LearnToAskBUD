@@ -9,20 +9,15 @@ class Utterance_encoder(nn.Module):
 
     def __init__(self, vocabulary, config):
         super(Utterance_encoder, self).__init__()
-        # Keep for reference
         self.rnn_hidden_size = config['hidden_size']
         self.num_hidden_layers = config['num_hidden_layers']
         self.dropout = config['embed_dropout']
         self.train_embeddings = config['train_embeddings']
         self.bidirectional = True
 
-        # Define layers
         self.embed = vocabulary.word_embeddings
         if self.train_embeddings:
             self.embed.weight.requires_grad = True
-
-
-        #self.linear = nn.Linear(vocabulary.embed_size, self.linear_size)
 
         self.nonlinearity = nn.ReLU()
 
@@ -32,9 +27,7 @@ class Utterance_encoder(nn.Module):
         self.embed_dropout = nn.Dropout(self.dropout)
         self.rnn = nn.LSTM(self.final_embedding_size, self.rnn_hidden_size, self.num_hidden_layers, bidirectional=self.bidirectional, batch_first=True)
 
-        # TODO: Generalize to avoid using magic numbers
-        self.input_encoding_size = self.rnn_hidden_size # NOTE: even in bidirectional case because we sum forward and backward final hidden states
-
+        self.input_encoding_size = self.rnn_hidden_size 
         self.init_weights()
 
     def init_weights(self):
@@ -47,14 +40,9 @@ class Utterance_encoder(nn.Module):
     def forward(self, encoder_inputs):
         embedded = self.embed(encoder_inputs)
         batch_size, seq_len, _ = embedded.shape
-        embedded = self.embed_dropout(embedded) #[1, 64, 512]  # [1, 1, 300]
+        embedded = self.embed_dropout(embedded)
         packed = pack_padded_sequence(embedded, [seq_len]*batch_size, batch_first=True)
-        out, hidden = self.rnn(packed) # hidden: (num_layers * num_directions, batch, hidden_size)
-        # take only last layer's hidden state
-        #hidden = hidden.view(self.num_hidden_layers, 2) # (num_layers, num_directions, batch, hidden_size)
-        #hidden = hidden[-1] # hidden: (num_directions, batch, hidden_size)
-
-        
+        out, hidden = self.rnn(packed) 
         out_p, lens_unpacked = pad_packed_sequence(out, batch_first=True)
         output = out_p.view(batch_size, seq_len, 2 if self.bidirectional else 1 , self.rnn_hidden_size)
         output = torch.mean(output, dim=-2)
@@ -63,16 +51,14 @@ class Utterance_encoder(nn.Module):
             def f(hidden):
                 """
                     sum final forward and backward hidden states
-                    take hidden from something like [2, 1, 100] -> [1, 1, 100]
+                    take hidden from something like [2, 1, 300] -> [1, 1, 300]
                 """
                 return hidden[0].view(-1) + hidden[1].view(-1)
 
 
         context = ( f(hidden[0]), f(hidden[1]))
         context = (context[0].view(1, 1, -1), context[1].view(1, 1, -1))
-        #print(hidden[0].shape)
-
-        #return EncoderContext(decoder_hidden=hidden, decoder_input_concat=hidden, decoder_hidden_concat=hidden, decoder_input_t0=hidden)
+        
         return output, hidden, context
         
     def flatten_parameters(self):
@@ -146,9 +132,6 @@ class Encoder_B(nn.Module):
         
         for layer in range(1,self.text_layers):
             utter_vec, weights = self.cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask)
-            
-        #last_hidden = torch.cat((hidden[0], hidden[1]), dim = 2)
-     
-        #return encoded_inputs,hidden, last_hidden
+
         return utter_vec, hidden, context, weights
         

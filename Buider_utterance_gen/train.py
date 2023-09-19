@@ -119,13 +119,7 @@ def main(args, config):
         encoder.load_state_dict(torch.load(os.path.join(saved_model, "encoder.pt")))
         decoder.load_state_dict(torch.load(os.path.join(saved_model, "decoder.pt")))
 
-    print('\n\n')
-    #total_params_encoder = count_parameters(model.encoder)
-    #total_params_decoder = count_parameters(model.decoder)
-    print('\n\n')
 
-    #config['total_params_encoder'] = total_params_encoder
-    #config['total_params_decoder'] = total_params_decoder
     with open(os.path.join(saved_model, 'config.json'), 'w') as f:
         json.dump(config, f)
 
@@ -247,8 +241,9 @@ def main(args, config):
             
 
             if not best_val_loss or total_val_loss <= best_val_loss:
-                print("Saving model at {}".format(os.path.join(saved_model, "model.pt")))
+                print("Saving Encoder at {}".format(os.path.join(saved_model, "encoder.pt")))
                 torch.save(encoder.state_dict(), os.path.join(saved_model, "encoder.pt"))
+                print("Saving Decoder at {}".format(os.path.join(saved_model, "decoder.pt")))
                 torch.save(decoder.state_dict(), os.path.join(saved_model, "decoder.pt"))
                 best_val_loss = total_val_loss
 
