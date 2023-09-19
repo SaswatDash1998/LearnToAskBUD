@@ -22,6 +22,8 @@ from train import MineCraft
 
 from builder.encoder import Encoder
 from builder.decoder import Decoder
+from builder.encoder_bimodal import Encoder_B
+from builder.decoder_bimodal import Decoder_B
 from nltk.translate.bleu_score import corpus_bleu, SmoothingFunction
 
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -36,6 +38,26 @@ def multinomial_decode(decoder,encoder_context, last_hidden ,decoder_vocab,  max
 
         decoder_output = decoder(
             decoder_input.view(1,-1).to(device), encoder_context, last_hidden
+        )
+        m = nn.Softmax(dim = -1)
+        decoder_output = m(decoder_output)
+        sampled_word = torch.multinomial(decoder_output, 1)
+        sentence.append(sampled_word.item())
+        if sentence[-1] == decoder_vocab('</builder>'):
+            break
+
+    return list(map(lambda x: decoder_vocab.idx2word[x], sentence[1:-1]))
+
+
+def multinomial_decode_b(decoder,encoder_context, last_hidden ,decoder_vocab, weights,  max_length = 50):
+        
+    sentence = [decoder_vocab('<builder>')]
+    
+    for _ in range(max_length):
+        decoder_input = torch.LongTensor([sentence[-1]])
+
+        decoder_output = decoder(
+            decoder_input.view(1,-1).to(device), encoder_context, last_hidden, weights.to(device)
         )
         m = nn.Softmax(dim = -1)
         decoder_output = m(decoder_output)
@@ -62,9 +84,15 @@ def main(args, config):
         
     with open(args.decoder_vocab_path, 'rb') as f:
         decoder_vocab = pickle.load(f)
+
+    
+    if args.modality == "text":
+        encoder = Encoder(encoder_vocab, config).to(device)
+        decoder = Decoder(decoder_vocab, config).to(device)
         
-    encoder = Encoder(encoder_vocab, config).to(device)
-    decoder = Decoder(decoder_vocab, config).to(device)
+    else:
+        encoder = Encoder_B(encoder_vocab, config).to(device)
+        decoder = Decoder_B(decoder_vocab, config).to(device)
     
     encoder.load_state_dict(torch.load(os.path.join(args.saved_models_path, "encoder.pt")))
     decoder.load_state_dict(torch.load(os.path.join(args.saved_models_path, "decoder.pt")))
@@ -77,24 +105,46 @@ def main(args, config):
     with torch.no_grad():
 
         for i, data in enumerate(tqdm(test_dataloader)):
-            encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
-                
-            encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+            if args.modality == "text":
+                encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
 
-            encoder_context_ = cnxt[-1]
-            last_hidden = tuple(h.to(device) for h in encoder_context)
-            
-            generated_sentences = []
-            
-            for i in range(3):
-                generated_sentence = multinomial_decode(decoder.to(device),encoder_context_.to(device), last_hidden, decoder_vocab, max_length = 50)
-                generated_sentences.append(generated_sentence)
+                encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                encoder_context_ = cnxt[-1]
+                last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                generated_sentences = []
+
+                for i in range(3):
+                    generated_sentence = multinomial_decode(decoder.to(device),encoder_context_.to(device), last_hidden, decoder_vocab, max_length = 50)
+                    generated_sentences.append(generated_sentence)
+
+                generated_utterance.append(
+                {
+                    "ground_truth_utterance": decoder_outputs,
+                    "generated_utterance": generated_sentences
+                })
                 
-            generated_utterance.append(
-            {
-                "ground_truth_utterance": decoder_outputs,
-                "generated_utterance": generated_sentences
-            })
+            else:
+                
+                encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
+
+                encoded_outs, encoder_context, cnxt, weights = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+
+                encoder_context_ = cnxt[-1]
+                last_hidden = tuple(h.to(device) for h in encoder_context)
+
+                generated_sentences = []
+
+                for i in range(3):
+                    generated_sentence = multinomial_decode_b(decoder.to(device),encoder_context_.to(device), last_hidden, decoder_vocab, weights, max_length = 50)
+                    generated_sentences.append(generated_sentence)
+
+                generated_utterance.append(
+                {
+                    "ground_truth_utterance": decoder_outputs,
+                    "generated_utterance": generated_sentences
+                })
             
       
                 
@@ -139,6 +189,7 @@ if __name__ == '__main__':
     parser.add_argument('--json_data_dir', type=str, default="./builder_data_with_glove") 
     parser.add_argument('--load_items', default=True)
     parser.add_argument('--config_path', type=str, default='./builder/config.json')
+    parser.add_argument('--modality', type=str, default="text") 
 
     args = parser.parse_args()
     with open(args.config_path, "r") as fp:
