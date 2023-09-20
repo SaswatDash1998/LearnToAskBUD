@@ -16,7 +16,7 @@ from tensorboardX import SummaryWriter
 from builder.vocab import Vocabulary
 from builder.model import Builder
 from builder.dataloader import BuilderDataset, RawInputs
-from builder.utils_builder import evaluate_metrics
+from builder.utils_builder import display_plots
 from utils import *
 from builder.Text_.encoder import Encoder
 from builder.Text_.decoder import Decoder
@@ -127,6 +127,8 @@ def main(args, config):
     optimizer_decoder = optim.Adam(decoder.parameters(), lr=train_config["lr"], betas=(train_config["beta1"], train_config["beta2"]))
     criterion = nn.CrossEntropyLoss()
     
+    training_loss = []
+    validation_loss = []
 
     for epoch in range(train_config['num_epochs']):
         print("Training...")
@@ -190,7 +192,9 @@ def main(args, config):
                 total_loss += loss.item()
             
             
-        print(total_loss/total_tokens)
+        train_loss = total_loss/total_tokens
+        print('Train | Loss: ',train_loss)
+        training_loss.append(train_loss)
 
 
         encoder.eval()
@@ -201,7 +205,7 @@ def main(args, config):
         with torch.no_grad():
 
             for i, data in enumerate(tqdm(valid_dataloader)):
-                best_val_loss = None
+                #best_val_loss = None
                 encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
                 
                 if args.modality == "text":
@@ -237,15 +241,19 @@ def main(args, config):
                     total_val_loss += loss.item()
 
 
-            print(total_val_loss/total_val_tokens)
-            
+            valid_loss = total_val_loss/total_val_tokens
+            print('Valid | Loss: ',valid_loss)
+            validation_loss.append(valid_loss)
 
-            if not best_val_loss or total_val_loss <= best_val_loss:
-                print("Saving Encoder at {}".format(os.path.join(saved_model, "encoder.pt")))
-                torch.save(encoder.state_dict(), os.path.join(saved_model, "encoder.pt"))
-                print("Saving Decoder at {}".format(os.path.join(saved_model, "decoder.pt")))
-                torch.save(decoder.state_dict(), os.path.join(saved_model, "decoder.pt"))
-                best_val_loss = total_val_loss
+            #if not best_val_loss or total_val_loss <= best_val_loss:
+    print("Saving Encoder at {}".format(os.path.join(saved_model, "encoder.pt")))
+    torch.save(encoder.state_dict(), os.path.join(saved_model, "encoder.pt"))
+    print("Saving Decoder at {}".format(os.path.join(saved_model, "decoder.pt")))
+    torch.save(decoder.state_dict(), os.path.join(saved_model, "decoder.pt"))
+    best_val_loss = total_val_loss
+                
+    epoch = list(range(1,train_config['num_epochs']+1))
+    display_plots(epoch, training_loss, validation_loss, "loss", args.modality)
 
 
 

@@ -73,7 +73,7 @@ def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
             (sum(other_seq==0), sum(other_seq==1), sum(other_seq==2), sum(other_seq==3))
     
     
-def display_plots(x, list1, list2, task_name, metric, modality):
+def display_plots(x, list1, list2, metric, modality):
     
     list1_c = torch.Tensor(list1).cpu().numpy()
     list2_c = torch.Tensor(list2).cpu().numpy()
@@ -87,12 +87,12 @@ def display_plots(x, list1, list2, task_name, metric, modality):
     plt.legend()
 
     # Displaying the plot
-    plotdir_path = "model_plots"
+    plotdir_path = "model_plots_gen"
     if not os.path.exists(plotdir_path):
         os.makedirs(plotdir_path)
-    plt.title(f'{metric} vs Epoch plot for task {task_name}')
+    plt.title(f'{metric} vs Epoch plot for {modality}')
     print("Saving the plots")
-    plt.savefig(os.path.join(plotdir_path, f'{metric}_plot_for_{task_name}_with_{modality}.png'))
+    plt.savefig(os.path.join(plotdir_path, f'{metric}_plot_with_{modality}.png'))
     
 
 def compute_metrics(raw_input, action_seq):
