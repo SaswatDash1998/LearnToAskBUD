@@ -1,5 +1,5 @@
 # Project: Learning to Ask Clarification Questions and Generation of Builder Utterances in Minecraft
-This is the final project for the reproduction of "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". This project talks about the builder(Intelligent agent which executes instructor(Architect)'s command) in the popular MineCraft dataset and how it learns to ask clarification questions if the instructions from the Architect are not clear. An example of the following scene can be found in the introduction part of "[**Original Repo**](https://github.com/ZhengxiangShi/LearnToAsk)" of this experiment.
+This is the final project for the reproduction of "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". This project talks about the builder(Intelligent agent which executes instructor(Architect)'s command) in the popular MineCraft dataset and how it learns to ask clarification questions if the instructions from the Architect are not clear. An example of the following scene can be found in the introduction part of "[**Original Repo**](https://github.com/ZhengxiangShi/LearnToAsk)" of this experiment or [here](./Asset/example.png).
 
 After successfull reproduction of the project, we have also made several changes to the dataset and the original problem statement of "Learning to Ask". We have introduced Sentence Transformer based encoders which encode the conversation, added a Unified Attention layer to the decoder for multimodal fusion and we have also experimented with a model that works to generate Next Builder Utterances based on a Encoder-Decoder Model.
 
@@ -33,19 +33,20 @@ Please download the [original dataset](https://drive.google.com/file/d/1jAu_LymR
 
 ### 2. Our Experiments And Where To Find Them
 **Learn to Ask**
-THis is the original task where make the Builder Learns to ask clarification Questions. It is trained based on a Utterance Encoder and Action Decoder. This is basically a classification problem, where we check if the predicted action type logits(decoder output) are of the class execute, clarification or others.
+
+This is the original task where make the Builder Learns to ask clarification Questions. It is trained based on a Utterance Encoder and Action Decoder. This is basically a classification problem, where we check if the predicted action type logits(decoder output) are of the class execute, clarification or others.
 
 The execute class suggests the builder decided to excute the command based on Architect's information. We donot predict the next action sequence which was done in the joint learning task as well as collborative building task in the original paper. 
 
 The clarification class suggests that the builder is giving a asking for some clarification questions instead of executing the action. The builder utterance data ca be found in `builder_utterance_labels.json`. It is observed that the data is divided into 8 categories which are described in the original paper. The authors have used *Instruction Level Questions* and *Task Level Questions* for this categories and all the other 6 kinds are seprated into the category of others. While investigating the 6 types, it was observed that there is a category called *Verification Questions* whose examples include "Is this the cross you wanted?". Now, this is clearly a clarification question. So, we decided to included that as well in clarification category as well, which helped us correct the data and was useful for creating more examples for clarification class.
 
-The code for this experiment is given in LearnToAsk directory and details about the trainign procedure can be found [here](./LearnToAsk/README.md).
+The code for this experiment is given in LearnToAsk directory and details about the training procedure can be found [here](./LearnToAsk/README.md).
 **Learn to Ask and Acknowledge**
 
 **Builder Utterance Generation**
 
 ### 3. Vocab Creation
-`LearnToAsk` or `Learn to ask and acknowledge`: If this has to be trained using GloVe embeddings, we need to download the embeddings using the following steps given below. These use the whole of dialogue history to create the vocabulary.
+`Learn To Ask` or `Learn to ask and acknowledge`: If this has to be trained using GloVe embeddings, we need to download the embeddings using the following steps given below. These use the whole of dialogue history to create the vocabulary.
 
 ```
 unzip data.zip
