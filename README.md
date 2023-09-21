@@ -41,9 +41,21 @@ The execute class suggests the builder decided to excute the command based on Ar
 The clarification class suggests that the builder is giving a asking for some clarification questions instead of executing the action. The builder utterance data ca be found in `builder_utterance_labels.json`. It is observed that the data is divided into 8 categories which are described in the original paper. The authors have used *Instruction Level Questions* and *Task Level Questions* for this categories and all the other 6 kinds are seprated into the category of others. While investigating the 6 types, it was observed that there is a category called *Verification Questions* whose examples include "Is this the cross you wanted?". Now, this is clearly a clarification question. So, we decided to included that as well in clarification category as well, which helped us correct the data and was useful for creating more examples for clarification class.
 
 The code for this experiment is given in LearnToAsk directory and details about the training procedure can be found [here](./LearnToAsk/README.md).
+
 **Learn to Ask and Acknowledge**
 
+This experiment follows the previous experiment, but here we have introduced another class called "Post Conversation Acknowledment". This includes the categories of *Suggestions*, *Display Understanding* and *Status Update*. This class creation is very important as it helps us check if the builder is giving any feedback to the architect about their instruction or they are just making small talk.
+
+The code for this experiment can also be found in LearnToAsk directory and details about the training procedure can be found [here](./LearnToAsk/README.md).
+
 **Builder Utterance Generation**
+
+Very similar to the task described [here](https://aclanthology.org/P19-1537.pdf) which talks about Architect Utterance generation task, we have decided to go with Builder Utterance Generation Task. Now, this task helps the builder to learn when to ask correct clarification questions and become more intelligent about the information it needs from the architect. 
+
+To solve this problem, we have adopted a encoder-decoder based moddel. The encoder encodes both the Dialgue history and World state using GloVE+BiLSTM and 3D-CNN model. The hidden state generated from the encoder is used to initialize the Decoder LSTM+Unified-Attention network. The structure of these models is very similar to the paper cited above. 
+
+The code for this experiment can also be found in Builder_utterance_gen directory and details about the training procedure can be found [here](./Builder_utterance_gen/README.md).
+
 
 ### 3. Vocab Creation
 `Learn To Ask` or `Learn to ask and acknowledge`: If this has to be trained using GloVe embeddings, we need to download the embeddings using the following steps given below. These use the whole of dialogue history to create the vocabulary.
