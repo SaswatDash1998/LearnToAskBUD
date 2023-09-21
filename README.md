@@ -1,56 +1,87 @@
-# Learning to Execute Actions or Ask Clarification Questions
-Here are the dataset and codes for the Findings of NAACL paper titled "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". 
+# Project: Learning to Ask Clarification Questions and Generation of Builder Utterances in Minecraft
+This is the final project for the reproduction of "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". This project talks about the builder(Intelligent agent which executes instructor(Architect)'s command) in the popular MineCraft dataset and how it learns to ask clarification questions if the instructions from the Architect are not clear. An example of the following scene can be found in the introduction part of "[**Original Repo**](https://github.com/ZhengxiangShi/LearnToAsk)" of this experiment.
+
+After successfull reproduction of the project, we have also made several changes to the dataset and the original problem statement of "Learning to Ask". We have introduced Sentence Transformer based encoders which encode the conversation, added a Unified Attention layer to the decoder for multimodal fusion and we have also experimented with a model that works to generate Next Builder Utterances based on a Encoder-Decoder Model.
+
+Overall, we  have worked on three problems
+1. **Learn to Ask**
+2. **Learn to Ask and Acknowledge**
+3. **Builder Utterance Generation**
 
 ## Dependencies
-
+The dependecies of the above paper, that we used for used for reproduction project, is given below. 
 ```
 python==3.7
 torch==1.7
 tensorboardX
 prettytable
 ```
+If you want to run the code in our base, you can run the following command to install all dependencies.
+```
+pip install -r requirements.txt
+```
 
-## Introduction
-An intelligent agent should not only understand and execute the instructor's requests but also be able to take initiatives, e.g., asking clarification questions, in case the instructions are ambiguous.
-
-<p align="center">
-    <img src="Asset/example.png" width="550">
-</p>
-<p align="center">
-    <b>A simple example of builder task. </b>
-</p>
+For the training to be faster, we recommend to use a GPU. For our experiments, we use the following GPU, NVIDIA GeForce GTX 1080 Ti with CUDA 11.6. We have uploaded a script to check the name of your GPU and cuda version in [version.ipynb](version.ipynb).
 
 ## Code and Dataset
-- `CollaborativeBuilding`: Codes for collaborative building task;
-- `LearnToAsk`: Codes for learning to ask task and joint learning task;
-- `builder_utterance_labels.json`: Annotations of all builder utterances. Please ignore `builder_utterance_labels.txt`, which is our draft version.
-- The raw dataset `Minecraft Dialogue Corpus` is from the [repository](https://github.com/prashant-jayan21/minecraft-bap-models#raw-data).
 
-### 1. Dataset Preparation
-Please download the [original dataset](https://drive.google.com/file/d/1jAu_LymRSlqNJznViJZoi7xf8O9V6pUo/view?usp=sharing). Then
+- The raw dataset `Minecraft Dialogue Corpus` is from the [repository](https://github.com/prashant-jayan21/minecraft-bap-models#raw-data).
+- `builder_utterance_labels.json`: Annotations of all builder utterances. Please ignore `builder_utterance_labels.txt`, which is our draft version.
+### 1. Dataset Download
+
+Please download the [original dataset](https://drive.google.com/file/d/1jAu_LymRSlqNJznViJZoi7xf8O9V6pUo/view?usp=sharing).
+
+### 2. Our Experiments And Where To Find Them
+**Learn to Ask**
+THis is the original task where make the Builder Learns to ask clarification Questions. It is trained based on a Utterance Encoder and Action Decoder. This is basically a classification problem, where we check if the predicted action type logits(decoder output) are of the class execute, clarification or others.
+
+The execute class suggests the builder decided to excute the command based on Architect's information. We donot predict the next action sequence which was done in the joint learning task as well as collborative building task in the original paper. 
+
+The clarification class suggests that the builder is giving a asking for some clarification questions instead of executing the action. The builder utterance data ca be found in `builder_utterance_labels.json`. It is observed that the data is divided into 8 categories which are described in the original paper. The authors have used *Instruction Level Questions* and *Task Level Questions* for this categories and all the other 6 kinds are seprated into the category of others. While investigating the 6 types, it was observed that there is a category called *Verification Questions* whose examples include "Is this the cross you wanted?". Now, this is clearly a clarification question. So, we decided to included that as well in clarification category as well, which helped us correct the data and was useful for creating more examples for clarification class.
+
+The code for this experiment is given in LearnToAsk directory and details about the trainign procedure can be found [here](./LearnToAsk/README.md).
+**Learn to Ask and Acknowledge**
+
+**Builder Utterance Generation**
+
+### 3. Vocab Creation
+`LearnToAsk` or `Learn to ask and acknowledge`: If this has to be trained using GloVe embeddings, we need to download the embeddings using the following steps given below. These use the whole of dialogue history to create the vocabulary.
+
 ```
 unzip data.zip
 cd data
 wget https://nlp.stanford.edu/data/glove.42B.300d.zip
 unzip glove.42B.300d.zip
-cd ../CollaborativeBuilding/builder
-python vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --add_builder_utterances
+cd ../LearnToAsk/builder
+python3 vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --add_builder_utterances
+cd ../..
+```
+**Note** Only use this when you wanna use GloVe embeddings to encode the dialogue history.
+
+`Builder Utterance Generation`: We only use Glove Embeddings for the Utterance encoding. But for this case, we dont create the vocab using the whole of dialogues, instead we use only the builder utterance. Those can be obtained using the steps below.
+```
+unzip data.zip
+cd data
+wget https://nlp.stanford.edu/data/glove.42B.300d.zip
+unzip glove.42B.300d.zip
+cd ../Builder_utterance_gen/builder
+python3 vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --add_builder_utterances
+python3 vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --builder_utterances_only
 cd ../..
 ```
 
-### 2. Code
-Please run codes in `CollaborativeBuilding` and `LearnToAsk` for Collaborative Building task and Learning to Ask task respectively.
+The first vocab file call generates the vocab for encoder and the second one generates the vocab for the decoder.
 
-## Citation
-Please cite our work if it is helpful.
-```
-@inproceedings{Shi2022learning,
-title = {Learning to Execute Actions or Ask Clarification Questions},
-author = {Shi, Zhengxiang and Feng, Yue and Lipani, Aldo},
-year = {2022},
-address = {Seattle, Washington, USA},
-booktitle = {Findings of the North American Chapter of the Association for Computational Linguistics},
-publisher = {Association for Computational Linguistics},
-keywords = {Conversational System, Clarification Questions},
-url = {https://arxiv.org/abs/2204.08373}
-}
+The details of the vocab parameters and arguments are given [here](https://github.com/prashant-jayan21/minecraft-bap-models/blob/master/docs/vocab.md).
+
+
+## References for the code implemented
+
+Original work for Learn To Ask:
+
+[1] https://github.com/ZhengxiangShi/LearnToAsk 
+
+Architect Utterance Generation Repo:
+[2] https://github.com/prashant-jayan21/minecraft-dialogue-models/
+
+
