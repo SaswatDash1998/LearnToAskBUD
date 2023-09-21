@@ -284,10 +284,10 @@ def main(args, config):
         valid_dataset = MineCraft(valid_items, task_name='learn_to_ask')
         validdataloader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=True)
         print('Finish data set loading.\n')
-    elif args.task_name == 'builder_clarify':
+    elif args.task_name == 'learn_to_ask_and_acknowledge':
         traindataset = BuilderDataset(args, split='train', encoder_vocab=None)
         train_items = traindataset.items
-        train_dataset = MineCraft(train_items, task_name='builder_clarify', mode='train')
+        train_dataset = MineCraft(train_items, task_name='learn_to_ask_and_acknowledge', mode='train')
         traindataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
         valdataset = BuilderDataset(args, split='val', encoder_vocab=None)
         valid_items = valdataset.items

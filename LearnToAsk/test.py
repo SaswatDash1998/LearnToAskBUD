@@ -38,7 +38,7 @@ def main(args, config):
     elif args.task_name == 'learn_to_ask_and_acknowledge':
         testdataset = BuilderDataset(args, split='test', encoder_vocab=None)
         test_items = testdataset.items
-        test_dataset = MineCraft(test_items, task_name='builder_clarify', mode='test')
+        test_dataset = MineCraft(test_items, task_name='learn_to_ask_and_acknowledge', mode='test')
         testdataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=True)
     else:
         pass
