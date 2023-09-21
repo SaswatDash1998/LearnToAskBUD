@@ -206,7 +206,7 @@ class ActionDecoder(nn.Module):
                 loss = self.CELoss(action_type_logits, label)
                 return loss, action_type_logits
             
-        elif task_name == 'builder_clarify':
+        elif task_name == 'learn_to_ask_and_acknowledge':
             """
             utter_vec: [batch_size, seq_len, hidden_size]
             world_repr: [batch_size, 8, 11, 9, 11]

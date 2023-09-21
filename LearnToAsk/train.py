@@ -171,7 +171,7 @@ class MineCraft(Dataset):
                 print('After augmentation:', len(self.inputs))
                 
                 
-        elif task_name == 'builder_clarify':
+        elif task_name == 'learn_to_ask_and_acknowledge':
             count_execute = 0
             count_clarification = 0
             count_other = 0
@@ -331,7 +331,7 @@ def main(args, config):
     training_loss = []
     validation_accuracy = []
     validation_loss = []
-    if args.task_name == 'builder_clarify':
+    if args.task_name == 'learn_to_ask_and_acknowledge':
         for epoch in range(train_config['num_epochs']):
             print("Training...")
             model.train()
@@ -641,7 +641,7 @@ if __name__ == '__main__':
         config = json.load(fp)
     if args.task_name == 'learn_bin_execute':
         config['decoder_config']['action_type_size'] = 2
-    elif args.task_name == 'builder_clarify':
+    elif args.task_name == 'learn_to_ask_and_acknowledge':
         config['decoder_config']['action_type_size'] = 4
     config['decoder_config']['loss_weight'] = (args.beta_0, args.beta_1, args.beta_2)
     config['train_config']['lr'] = args.lr

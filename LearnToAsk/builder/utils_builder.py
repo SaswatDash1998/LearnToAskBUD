@@ -61,7 +61,7 @@ def computer_acc_each_type(predicted_seq, ground_truth_seq, task_name):
         return (sum(execution_seq==0), sum(execution_seq==1)), \
             (sum(other_seq==0), sum(other_seq==1))
 
-    elif task_name == 'builder_clarify':
+    elif task_name == 'learn_to_ask_and_acknowledge':
         execution_seq = predicted_seq[ground_truth_seq == 0]
         clarification_seq = predicted_seq[ground_truth_seq == 1]
         sit_seq = predicted_seq[ground_truth_seq == 2]

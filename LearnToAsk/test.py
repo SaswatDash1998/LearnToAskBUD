@@ -35,7 +35,7 @@ def main(args, config):
         test_items = testdataset.items
         test_dataset = MineCraft(test_items, task_name='learn_bin_execute', mode='test')
         testdataloader = DataLoader(test_dataset, batch_size=batch_size, shuffle=True)
-    elif args.task_name == 'builder_clarify':
+    elif args.task_name == 'learn_to_ask_and_acknowledge':
         testdataset = BuilderDataset(args, split='test', encoder_vocab=None)
         test_items = testdataset.items
         test_dataset = MineCraft(test_items, task_name='builder_clarify', mode='test')
@@ -122,7 +122,7 @@ def main(args, config):
         print('Acc', each_type_acc)
         print('Type Acc:\n', round(each_type_acc[0][0]/sum(each_type_acc[0]),4), round(each_type_acc[0][1]/sum(each_type_acc[0]),4),     '\n',round(each_type_acc[1][0]/sum(each_type_acc[1]),4), round(each_type_acc[1][1]/sum(each_type_acc[1]),4))
     
-    elif args.task_name == 'builder_clarify':
+    elif args.task_name == 'learn_to_ask_and_acknowledge':
         with torch.no_grad():
             test_total_actions = 0
             test_correct = 0
