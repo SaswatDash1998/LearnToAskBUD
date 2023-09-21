@@ -8,6 +8,8 @@ Overall, we  have worked on three problems
 2. **Learn to Ask and Acknowledge**
 3. **Builder Utterance Generation**
 
+The contributors: Saswat Dash, Pace Bailey, Özgecan Yuzer
+
 ## Dependencies
 The dependecies of the above paper, that we used for used for reproduction project, is given below. 
 ```
@@ -95,6 +97,7 @@ Original work for Learn To Ask:
 [1] https://github.com/ZhengxiangShi/LearnToAsk 
 
 Architect Utterance Generation Repo:
+
 [2] https://github.com/prashant-jayan21/minecraft-dialogue-models/
 
 
