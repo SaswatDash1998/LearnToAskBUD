@@ -20,7 +20,7 @@ Now, the `dataloader.py` generates the actual dataloader dataset where each inst
 
 ## 2.Train
 
-[train.py](./train.py): Trains both encoder and decoder for both task. Incase of learn to ask task, it saves the model at *model.pt* file while for the learn_to_ask_and_acknowledge task, it saves the encoder and decoder networks separately in *encoder.pt* and *decoder.pt* respectively.
+[train.py](./train.py): Trains both encoder and decoder for both task. Incase of learn to ask task, it saves the model at *model.pt* file in model_path directory.
 
 `--json_data_dir` :This argument has to be passed as it provides the train function with input data which is stored in builder_with_questions_data. So, builder_with_questions_data directory has be passed using this argument.
 
@@ -32,7 +32,7 @@ Now, the `dataloader.py` generates the actual dataloader dataset where each inst
 
 `--saved_models_path` : This argument is used if you want to start with a pre-tarined model which is stored in the directory model_path. So, "model_path" has to be given as parameter here. If this argument remains blank, the code create another directory called "default_path" and stores the new model there.
 
-A sample train,py call is given below.
+A sample train.py call is given below.
 
 ```
 python3 train.py --json_data_dir builder_with_questions_data --task_name learn_to_ask --saved_models_path model_path --modality unimodal --attn original
