@@ -36,25 +36,25 @@ Please download the [original dataset](https://drive.google.com/file/d/1jAu_LymR
 ### 2. Our Experiments And Where To Find Them
 **Learn to Ask**
 
-This is the original task where make the Builder Learns to ask clarification Questions. It is trained based on a Utterance Encoder and Action Decoder. This is basically a classification problem, where we check if the predicted action type logits(decoder output) are of the class execute, clarification or others.
+This is the original task where make the Builder learns to ask clarification questions. It is trained based on a Utterance Encoder and Action Decoder. This is basically a classification problem, where we check if the predicted action type logits (decoder output) are of the class execute, clarification, or others.
 
-The execute class suggests the builder decided to excute the command based on Architect's information. We donot predict the next action sequence which was done in the joint learning task as well as collborative building task in the original paper. 
+The _execute_ class suggests the Builder decided to excute the command based on Architect's information. We do not predict the next action sequence which was done in the Joint Learning Task as well as Collborative Building Task in the original paper. 
 
-The clarification class suggests that the builder is giving a asking for some clarification questions instead of executing the action. The builder utterance data ca be found in `builder_utterance_labels.json`. It is observed that the data is divided into 8 categories which are described in the original paper. The authors have used *Instruction Level Questions* and *Task Level Questions* for this categories and all the other 6 kinds are seprated into the category of others. While investigating the 6 types, it was observed that there is a category called *Verification Questions* whose examples include "Is this the cross you wanted?". Now, this is clearly a clarification question. So, we decided to included that as well in clarification category as well, which helped us correct the data and was useful for creating more examples for clarification class.
+The _clarification_ class suggests that the Builder is asking for clarification instead of executing the action. The Builder utterance data can be found in `builder_utterance_labels.json`. The data is divided into 8 categories, which are described in the original paper. The authors have used *Instruction Level Questions* and *Task Level Questions* for these categories and all the other 6 kinds are seprated into the category of *Others*. While investigating the 6 types, it was observed that there is a category called *Verification Questions* whose examples include "Is this the cross you wanted?". Now, this is clearly a clarification question. So, we decided to included that as well in _clarification_ category as well, which helped us correct the data and was useful for creating more examples for _clarification_ class.
 
 The code for this experiment is given in LearnToAsk directory and details about the training procedure can be found [here](./LearnToAsk/README.md).
 
 **Learn to Ask and Acknowledge**
 
-This experiment follows the previous experiment, but here we have introduced another class called "Post Conversation Acknowledment". This includes the categories of *Suggestions*, *Display Understanding* and *Status Update*. This class creation is very important as it helps us check if the builder is giving any feedback to the architect about their instruction or they are just making small talk.
+This experiment follows the previous experiment, but here we have introduced another class called "Post Conversation Acknowledment". This includes the categories of *Suggestions*, *Display Understanding*, and *Status Update*. This class creation is very important as it helps us check if the Builder is giving any feedback to the Architect about their instruction or if they are just making small talk.
 
 The code for this experiment can also be found in LearnToAsk directory and details about the training procedure can be found [here](./LearnToAsk/README.md).
 
 **Builder Utterance Generation**
 
-Very similar to the task described [here](https://aclanthology.org/P19-1537.pdf) which talks about Architect Utterance generation task, we have decided to go with Builder Utterance Generation Task. Now, this task helps the builder to learn when to ask correct clarification questions and become more intelligent about the information it needs from the architect. 
+Very similar to the task described [here](https://aclanthology.org/P19-1537.pdf) which talks about the Architect Utterance Generation Rask, we have decided to go with the Builder Utterance Generation Task. This task helps the Builder learn when to ask correct clarification questions and become more intelligent about the information it needs from the Architect. 
 
-To solve this problem, we have adopted a encoder-decoder based moddel. The encoder encodes both the Dialgue history and World state using GloVE+BiLSTM and 3D-CNN model. The hidden state generated from the encoder is used to initialize the Decoder LSTM+Unified-Attention network. The structure of these models is very similar to the paper cited above. 
+To solve this problem, we have adopted a encoder-decoder based moddel. The encoder encodes both the Dialgue History and World State using GloVE+BiLSTM and 3D-CNN model. The hidden state generated from the encoder is used to initialize the Decoder LSTM+Unified-Attention network. The structure of these models is very similar to the paper cited above. 
 
 The code for this experiment can also be found in Builder_utterance_gen directory and details about the training procedure can be found [here](./Builder_utterance_gen/README.md).
 
@@ -73,7 +73,7 @@ cd ../..
 ```
 **Note** Only use this when you wanna use GloVe embeddings to encode the dialogue history.
 
-`Builder Utterance Generation`: We only use Glove Embeddings for the Utterance encoding. But for this case, we dont create the vocab using the whole of dialogues, instead we use only the builder utterance. Those can be obtained using the steps below.
+`Builder Utterance Generation`: We only use Glove Embeddings for the Utterance encoding. But for this case, we do not create the vocabulary using all the dialogues, instead we use only the builder utterance. Those can be obtained using the steps below.
 ```
 unzip data.zip
 cd data
@@ -85,7 +85,7 @@ python3 vocab.py --lower --use_speaker_tokens --oov_as_unk --all_splits --builde
 cd ../..
 ```
 
-The first vocab file call generates the vocab for encoder and the second one generates the vocab for the decoder.
+The first vocab file call generates the vocabulary for encoder and the second one generates the vocabulary for the decoder.
 
 The details of the vocab parameters and arguments are given [here](https://github.com/prashant-jayan21/minecraft-bap-models/blob/master/docs/vocab.md).
 
