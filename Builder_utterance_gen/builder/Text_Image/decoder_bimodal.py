@@ -7,6 +7,11 @@ from .GSA_bimodal import Gated_Attention, CrossGatedLayer, SelfGatedLayer
 
 
 class Decoder_B(nn.Module):
+    '''
+    Takes the decoder inputs(next utterance inputs) as well as encoder hidden 
+    states and makes a prediction of a tensor with decoder_vocab.num_tokens size
+    which is then reverse engineered in test.py for text generation.
+    '''
     def __init__(self,vocabulary, config):
         super(Decoder_B, self).__init__()
         
@@ -59,7 +64,9 @@ class Decoder_B(nn.Module):
         embedded = self.embed_dropout(embedded)
         last_hidden_0 = last_hidden[0]
         last_hidden_1 = last_hidden[1]
-
+        
+        #mixes the grid state encoder hidden state and utterance encoder
+        #hidden state to be used as input for LSTM layer here.
         last_hidden_0 = torch.einsum('ijk,kk->ijk',last_hidden_0, weights)
         last_hidden_1 = torch.einsum('ijk,kk->ijk',last_hidden_1, weights)
         
