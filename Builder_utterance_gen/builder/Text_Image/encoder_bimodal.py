@@ -6,7 +6,9 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 from .GSA_bimodal import Gated_Attention, CrossGatedLayer, SelfGatedLayer
 
 class Utterance_encoder(nn.Module):
-
+    '''
+    Utterance encoder for prev_utterances in dialog history
+    '''
     def __init__(self, vocabulary, config):
         super(Utterance_encoder, self).__init__()
         self.rnn_hidden_size = config['hidden_size']
@@ -67,6 +69,9 @@ class Utterance_encoder(nn.Module):
         
         
 class WorldStateEncoderCNN(nn.Module):
+    '''
+    3D-CNN based hidden state encoder for Grid state
+    '''
     def __init__(self, config):
         super(WorldStateEncoderCNN, self).__init__()
         self.num_conv_layers = config['num_conv_layers']
@@ -97,6 +102,10 @@ class WorldStateEncoderCNN(nn.Module):
         return world_repr.permute(0, 2, 3, 4, 1).view(-1, 1089, self.input_size)
     
 class Encoder_B(nn.Module):
+    '''
+    Encodes the utterances and world state and concates the last hidden states of both modalities
+    that is used to initialize the hidden state of the decoder.
+    '''
     def __init__(self, vocabulary, config):
         super(Encoder_B, self).__init__()
         

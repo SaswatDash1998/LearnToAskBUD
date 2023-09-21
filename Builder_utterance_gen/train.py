@@ -48,6 +48,9 @@ def count_parameters(model):
 
 
 class MineCraft(Dataset):
+    '''
+    Main Dataset that prepares data for training
+    '''
     def __init__(self, data_items):
         self.inputs = []
         for i, data in enumerate(tqdm(data_items)):
@@ -91,21 +94,25 @@ def main(args, config):
         
     with open(args.decoder_vocab_path, 'rb') as f:
         decoder_vocab = pickle.load(f)
-
+    
+    #loads the train dataset
     traindataset = BuilderDataset(args, split='train', encoder_vocab=None,  decoder_vocab=None)
     train_items = traindataset.items
     train_dataset = MineCraft(train_items)
     train_dataloader = DataLoader(train_dataset, batch_size=1, shuffle=True)
-
     print('Finish training data set loading.\n')
+    
+    #loads the valid dataset
     valdataset = BuilderDataset(args, split='val', encoder_vocab=None,  decoder_vocab=None)
     valid_items = valdataset.items
     valid_dataset = MineCraft(valid_items)
     valid_dataloader = DataLoader(valid_dataset, batch_size=1, shuffle=True)
+    print('Finish validation data set loading.\n')
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     print('Using {}'.format(device))
-
+    
+    #different enoders defined given the modality usage
     if args.modality == "text":
         encoder = Encoder(encoder_vocab, config).to(device)
         decoder = Decoder(decoder_vocab, config).to(device)
@@ -114,7 +121,7 @@ def main(args, config):
         encoder = Encoder_B(encoder_vocab, config).to(device)
         decoder = Decoder_B(decoder_vocab, config).to(device)
     
-
+    #load the prev trained models
     if args.from_trained:
         encoder.load_state_dict(torch.load(os.path.join(saved_model, "encoder.pt")))
         decoder.load_state_dict(torch.load(os.path.join(saved_model, "decoder.pt")))
@@ -149,7 +156,8 @@ def main(args, config):
             """
             if args.modality == "text":
                 encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
-
+                # encoder_context_: last hidden state that has be used with decoder inputs
+                # last_hidden : last_hidden state of the lstm that has be loaded for the decoder
                 encoder_context_ = cnxt[-1]
                 last_hidden = tuple(h.to(device) for h in encoder_context)
 

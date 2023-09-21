@@ -7,6 +7,10 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 class Gated_Attention(nn.Module):
+    '''
+    Gated attention layer that makes use of either the same tensor or two diff tensors
+    to find out the attention scores
+    '''
     def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.2, ctx_dim=None):
         super().__init__()
         if hidden_size % num_attention_heads != 0:
@@ -104,6 +108,9 @@ class FeedForwardLayer(nn.Module):
 
     
 class CrossGatedLayer(nn.Module):
+    '''
+    Attention layer that takes into account text and image modalities both
+    '''
     def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, ctx_dim=None, hidden_dropout_prob=0.1):
         super(CrossGatedLayer,self).__init__()
         self.cross_attn =Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)
@@ -121,6 +128,9 @@ class CrossGatedLayer(nn.Module):
         return attention_output, weights
     
 class SelfGatedLayer(nn.Module):
+    '''
+    Attention layer that takes a single modality 
+    '''
     def __init__(self, hidden_size, num_attention_heads, attention_probs_dropout_prob=0.1, hidden_dropout_prob=0.1):
         super(SelfGatedLayer, self).__init__()
         self.self_attn = Gated_Attention(hidden_size, num_attention_heads, attention_probs_dropout_prob)

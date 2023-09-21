@@ -30,6 +30,9 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 
 def multinomial_decode(decoder,encoder_context, last_hidden ,decoder_vocab,  max_length = 50):
+    '''
+    Produces generated sentences that are given as builder utterances
+    '''
         
     sentence = [decoder_vocab('<builder>')]
     
@@ -50,6 +53,9 @@ def multinomial_decode(decoder,encoder_context, last_hidden ,decoder_vocab,  max
 
 
 def multinomial_decode_b(decoder,encoder_context, last_hidden ,decoder_vocab, weights,  max_length = 50):
+    '''
+    Same function as but for multimodal model since encoders and decoders are different
+    '''
         
     sentence = [decoder_vocab('<builder>')]
     
@@ -118,7 +124,8 @@ def main(args, config):
                 for i in range(3):
                     generated_sentence = multinomial_decode(decoder.to(device),encoder_context_.to(device), last_hidden, decoder_vocab, max_length = 50)
                     generated_sentences.append(generated_sentence)
-
+                
+                #decoder generated builder utterances are stored here
                 generated_utterance.append(
                 {
                     "ground_truth_utterance": decoder_outputs,
@@ -162,7 +169,7 @@ def main(args, config):
         translation_corpus = list(map(lambda x: x["generated_utterance"][0], generated_utterance))
         
         sf = SmoothingFunction()
-        
+        #computes the bleu scores for the generated utterances
         bleu_1 = corpus_bleu(reference_corpus, translation_corpus, weights = (1,0,0,0), smoothing_function=sf.method1)
         bleu_2 = corpus_bleu(reference_corpus, translation_corpus, weights = (0,1,0,0), smoothing_function=sf.method1)
         bleu_3 = corpus_bleu(reference_corpus, translation_corpus, weights = (0,0,1,0), smoothing_function=sf.method1)

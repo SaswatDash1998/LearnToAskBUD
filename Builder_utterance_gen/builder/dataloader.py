@@ -30,11 +30,16 @@ action2id = {
 	"removal": 1,
     "stop": 2,
     "clarification": 3, #instruction based, task based, verification based
-    "situational":4,  #status, understand, suggestion......post comprehension statements made by builder
+    "post_conv_ack":4,  #status, understand, suggestion......post comprehension statements made by builder
     "other": 5
 }
 
 class BuilderDataset(Dataset):
+    '''
+    Makes the dataset and produces prev-utterances, decoder_inputs and 
+    decoder_outputs(ground truth utterance for builder) which
+    next_builder_utterances which are have to be given to decoder for generation
+    '''
     def __init__(self, args, split, encoder_vocab, decoder_vocab):
         if args.load_items:
             self.dataset_dir = args.json_data_dir
@@ -77,7 +82,9 @@ class BuilderDataset(Dataset):
         orig_sample = self.samples[idx]
         
         next_tokens = orig_sample["next_utterance"]
-
+        
+        #This code for decoder_inputs and ground_truth for utterance generation
+        #of builder
         next_utterance_input = []
         next_utterance_input.append(self.decoder_vocab('<builder>')) 
         next_utterance_input.extend([self.decoder_vocab(token) for token in next_tokens])
@@ -506,6 +513,7 @@ class EncoderInputs:
         self.prev_utterances = prev_utterances # previous utterances
         self.prev_utterances_lengths = prev_utterances_lengths
 
+#new classes defined for the decoder collate fn working
 class DecoderInputs:
     def __init__(self, next_utter_inp, next_utter_inp_len):
         self.next_utter_inp = next_utter_inp # decoder input utterances
