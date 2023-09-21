@@ -291,7 +291,7 @@ def main(args, config):
         traindataloader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
         valdataset = BuilderDataset(args, split='val', encoder_vocab=None)
         valid_items = valdataset.items
-        valid_dataset = MineCraft(valid_items, task_name='builder_clarify')
+        valid_dataset = MineCraft(valid_items, task_name='learn_to_ask_and_acknowledge')
         validdataloader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=True)
         print('Finish data set loading.\n')
     elif args.task_name == 'learn_bin_execute':
