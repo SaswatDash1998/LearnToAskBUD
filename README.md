@@ -1,9 +1,9 @@
 # Project: Learning to Ask Clarification Questions and Generation of Builder Utterances in Minecraft
-This is the final project for the reproduction of "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". This project talks about the builder(Intelligent agent which executes instructor(Architect)'s command) in the popular MineCraft dataset and how it learns to ask clarification questions if the instructions from the Architect are not clear. An example of the following scene can be found in the introduction part of "[**Original Repo**](https://github.com/ZhengxiangShi/LearnToAsk)" of this experiment or [here](./Asset/example.png).
+This is the final project for the reproduction of "[**Learning to Execute Actions or Ask Clarification Questions**](https://aclanthology.org/2022.findings-naacl.158/)". This project concerns the Builder--an intelligent agent which executes an instructor's (the Architect) command--in the popular MineCraft dataset and how it learns to ask clarification questions if the instructions from the Architect are not clear. An example of the following scene can be found in the introduction part of "[**Original Repo**](https://github.com/ZhengxiangShi/LearnToAsk)" of this experiment or [here](./Asset/example.png).
 
-After successfull reproduction of the project, we have also made several changes to the dataset and the original problem statement of "Learning to Ask". We have introduced Sentence Transformer based encoders which encode the conversation, added a Unified Attention layer to the decoder for multimodal fusion and we have also experimented with a model that works to generate Next Builder Utterances based on a Encoder-Decoder Model.
+After successful reproduction of the project, we have also made several changes to the data set and the original problem statement of the Learning to Ask task. We have introduced Sentence-Transformer-based encoders which encode the conversation, added a Unified Attention layer to the decoder for multimodal fusion, and we have also experimented with a model that works to generate Next Builder Utterances based on a Encoder-Decoder Model.
 
-Overall, we  have worked on three problems
+Overall, we  have worked on three problems:
 1. **Learn to Ask**
 2. **Learn to Ask and Acknowledge**
 3. **Builder Utterance Generation**
@@ -11,7 +11,7 @@ Overall, we  have worked on three problems
 The contributors: Saswat Dash, Pace Bailey, Özgecan Yuzer
 
 ## Dependencies
-The dependecies of the above paper, that we used for used for reproduction project, is given below. 
+The dependecies of the above paper, that we used for used for reproduction project, are given below. 
 ```
 python==3.7
 torch==1.7
@@ -23,7 +23,7 @@ If you want to run the code in our base, you can run the following command to in
 pip install -r requirements.txt
 ```
 
-For the training to be faster, we recommend to use a GPU. For our experiments, we use the following GPU, NVIDIA GeForce GTX 1080 Ti with CUDA 11.6. We have uploaded a script to check the name of your GPU and cuda version in [version.ipynb](version.ipynb).
+For the training to be faster, we recommend using a GPU. For our experiments, we used the following GPU: NVIDIA GeForce GTX 1080 Ti with CUDA 11.6. We have uploaded a script to check the name of your GPU and cuda version in [version.ipynb](version.ipynb).
 
 ## Code and Dataset
 
