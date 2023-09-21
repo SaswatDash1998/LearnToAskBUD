@@ -59,6 +59,9 @@ id2action_class = {
 
 #THis class contains dataset related code.
 class MineCraft(Dataset):
+    '''
+    Genrates task specific dataset
+    '''
     def __init__(self, data_items, task_name='learn_to_ask', mode=None):
         self.inputs = []
         if task_name == 'learn_to_ask':

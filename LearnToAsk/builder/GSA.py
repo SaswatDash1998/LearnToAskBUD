@@ -1,3 +1,7 @@
+'''
+For documentation refer GSA_bimodal.py in Builder_utterance_gen directory
+'''
+
 import math
 import torch
 import torch.nn as nn

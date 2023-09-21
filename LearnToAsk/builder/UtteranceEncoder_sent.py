@@ -3,6 +3,9 @@ import torch
 import torch.nn as nn
 
 class UtteranceEncoder_SBERT(nn.Module):
+    '''
+    Uses Sentence transformer to encode prev_utterances
+    '''
     def __init__(self, config):
         super(UtteranceEncoder_SBERT, self).__init__()
         self.config = config
@@ -15,9 +18,6 @@ class UtteranceEncoder_SBERT(nn.Module):
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     def forward(self, encoder_inputs):
-        """
-        encoder_inputs: List of strings (utterances)
-        """
         encoded_inputs = self.tokenizer(encoder_inputs, padding='max_length', truncation=True, max_length = 100, return_tensors='pt').to(self.device)
         outputs = self.model(**encoded_inputs)
         embeddings = outputs.last_hidden_state  # Use the last hidden state as embeddings

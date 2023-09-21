@@ -23,6 +23,8 @@ id2color = {v:k for k, v in color2id.items()}
 class Builder(nn.Module):
     def __init__(self, config, vocabulary, attn):
         super(Builder, self).__init__()
+        #FIXME: change the enocders here between SBERT and glove as no arguments 
+        # are made in the code
         #self.encoder = UtteranceEncoder(config["encoder_config"], vocabulary)
         '''Add the SBERT here'''
         self.encoder = UtteranceEncoder_SBERT(config["sbert_config"])
@@ -88,7 +90,6 @@ class UtteranceEncoder(nn.Module):
                 m.bias.data.zero_()
                 nn.init.xavier_uniform_(m.weight)
 
-#change the CNN network to C3D (Ref: https://gist.github.com/albertomontesg/d8b21a179c1e6cca0480ebdf292c34d2)
 class WorldStateEncoderCNN(nn.Module):
     def __init__(self, config):
         super(WorldStateEncoderCNN, self).__init__()
@@ -119,10 +120,12 @@ class WorldStateEncoderCNN(nn.Module):
             world_repr = self.dropout(self.nonlinearity(conv(world_repr)))
         return world_repr.permute(0, 2, 3, 4, 1).view(-1, 1089, self.input_size)
 
-#Remove Cross attenstion layer to check the performance
-#Also replace the whole model with pre-trained transformers and 
-#few-shot learning methods
 class ActionDecoder(nn.Module):
+    '''
+    This class provides us with action logits which are used for 
+    the classification task. The get_logits() is used for all computation, so 
+    if architecture of the model had to changed, we can refer here
+    '''
     def __init__(self, config, attn):
         super(ActionDecoder, self).__init__()
         self.text_hidden_size = config['text_hidden_size']
@@ -141,6 +144,7 @@ class ActionDecoder(nn.Module):
         self.world_encoder = WorldStateEncoderCNN(config)
         try:
             if attn == "original":
+                # if attn in original paper is to be used
                 self.text_cross_attn = nn.ModuleList([CrossattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
                 self.text_self_attn = nn.ModuleList([SelfattLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
 
@@ -148,6 +152,7 @@ class ActionDecoder(nn.Module):
                 self.world_self_attn = nn.ModuleList([SelfattLayer(self.world_hidden_size+11, self.world_attn_heads, self.world_dropout) for _ in range(self.world_layers+1)])
 
             elif attn == "GSA":
+                # if Unified attn is used
                 self.text_cross_attn = nn.ModuleList([CrossGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
                 self.text_self_attn = nn.ModuleList([SelfGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout) for _ in range(self.text_layers+1)])
 
@@ -241,7 +246,8 @@ class ActionDecoder(nn.Module):
             action_type_loss = loss_fn(action_type_logits, action_type_label)
             color_loss = loss_fn(color_logits, color_label)
         return location_loss, action_type_loss, color_loss
-        
+    
+    #text+image data is used for calculation
     def _get_logits(self, utter_vec, world_repr, last_action, location_mask=None):
         """
         utter_vec: [batch_size, seq_len, hidden_size]
@@ -286,7 +292,7 @@ class ActionDecoder(nn.Module):
 
         return location_logits, action_type_logits, color_logits
     
-    
+    #just text data is used for calculation
     def _get_logits_unimodal(self, utter_vec, world_repr, last_action, location_mask=None):
         """
         utter_vec: [batch_size, seq_len, hidden_size]

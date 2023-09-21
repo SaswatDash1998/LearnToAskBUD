@@ -208,6 +208,7 @@ class BuilderDataset(Dataset):
             grid_repr_input = world_repr[0]
             output_label = world_repr[1]
             #output_label[1] = action2id['clarification'] if (builder_action_label == 3 or builder_action_label == 11) else action2id['other']
+            #added this code for post_conv_ack class making
             if builder_action_label == 3 or builder_action_label == 11 or builder_action_label == 2 :
                 output_label[1] = action2id['clarification']
                 
@@ -217,6 +218,7 @@ class BuilderDataset(Dataset):
             else:
                 output_label[1] = action2id['other']
             location_mask = world_repr[2]
+            #close of the code
 
             # Encoder inputs
             utterances_to_add = []
