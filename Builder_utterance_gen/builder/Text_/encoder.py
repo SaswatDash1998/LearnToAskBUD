@@ -4,6 +4,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 from .GSA import Gated_Attention, CrossGatedLayer, SelfGatedLayer
+from .sbert import UtteranceEncoder_SBERT
 
 class Utterance_encoder(nn.Module):
 
@@ -98,7 +99,8 @@ class Encoder(nn.Module):
         super(Encoder, self).__init__()
         
         self.world_state_encoder = WorldStateEncoderCNN(config['decoder_config'])
-        self.utterance_encoder = Utterance_encoder(vocabulary, config['encoder_config'])
+        #self.utterance_encoder = Utterance_encoder(vocabulary, config['encoder_config'])
+        self.utterance_encoder = UtteranceEncoder_SBERT(config['encoder_config'])
         self.text_hidden_size = config['decoder_config']['text_hidden_size']
         self.text_attn_heads = config['decoder_config']['text_attn_heads']
         self.world_hidden_size = config['decoder_config']['world_hidden_size']
@@ -113,23 +115,11 @@ class Encoder(nn.Module):
 
         self.cross_attn = nn.ModuleList([CrossGatedLayer(self.text_hidden_size, self.text_attn_heads, self.text_dropout, self.world_hidden_size+11) for _ in range(self.text_layers)])
         
-    def forward(self, encoder_inputs, world_repr, last_action, location_mask):
+    def forward(self, dialog, encoder_inputs, world_repr, last_action, location_mask):
         
-        dialogue_repr,hidden, context = self.utterance_encoder(encoder_inputs)
+        #dialogue_repr,hidden, context = self.utterance_encoder(encoder_inputs)
+        dialogue_repr,hidden, context = self.utterance_encoder(dialog)
         utter_vec = self.text_self_attn[0](dialogue_repr, attention_mask=None)
-        
-        batch_size = utter_vec.shape[0]
-        if location_mask is not None:
-            extended_attention_mask = location_mask.unsqueeze(1).unsqueeze(2)
-            extended_attention_mask = (1.0 - extended_attention_mask) * -10000.0 # [batch_size, 1, 1, 1089]
-        
-        world_repr = self.world_state_encoder(world_repr)
-        world_repr = torch.cat((world_repr, last_action.unsqueeze(1).repeat(1, 1089, 1)), dim=2)
-        world_repr = self.world_self_attn[0](world_repr, attention_mask=None)
 
-        
-        for layer in range(1,self.text_layers):
-            encoded_inputs = self.cross_attn[layer](utter_vec, world_repr, ctx_att_mask=extended_attention_mask)
-
-        return encoded_inputs,hidden, context
+        return utter_vec,hidden, context
         
