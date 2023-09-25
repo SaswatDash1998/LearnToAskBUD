@@ -197,6 +197,7 @@ class BuilderDataset(Dataset):
             assert len(prev_utterances) == 100
             
             return (
+                formatted_dialogue,
                 torch.Tensor(prev_utterances),
                 torch.Tensor(next_utterance_input),
                 torch.Tensor(next_utterance_output),
@@ -304,6 +305,7 @@ class BuilderDataset(Dataset):
             print("The input for older code is", prev_utterances)
             '''
             return (
+                formatted_dialogue,
                 torch.Tensor(prev_utterances),
                 torch.Tensor(next_utterance_input),
                 torch.Tensor(next_utterance_output),

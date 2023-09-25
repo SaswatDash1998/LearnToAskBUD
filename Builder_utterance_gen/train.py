@@ -54,7 +54,7 @@ class MineCraft(Dataset):
     def __init__(self, data_items):
         self.inputs = []
         for i, data in enumerate(tqdm(data_items)):
-            encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask, raw_input = data
+            dialog,encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask, raw_input = data
             """
             encoder_inputs: [max_length]
             grid_repr_inputs: [act_len, 8, 11, 9, 11]
@@ -63,6 +63,7 @@ class MineCraft(Dataset):
             labels: [act_len, 7]
             """               
             self.inputs.append((
+                dialog,
                 encoder_inputs,  # [100]
                 decoder_inputs, 
                 decoder_outputs,
@@ -146,7 +147,7 @@ def main(args, config):
         total_tokens = 0.0
         
         for i, data in enumerate(tqdm(train_dataloader)): 
-            encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
+            dialog, encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
             """
             encoder_inputs: [batch_size, max_length]
             grid_repr_inputs: [batch_size, 8, 11, 9, 11]
@@ -155,7 +156,7 @@ def main(args, config):
             location_mask: [batch_size, 1089]
             """
             if args.modality == "text":
-                encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+                encoded_outs, encoder_context, cnxt = encoder(dialog, encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
                 # encoder_context_: last hidden state that has be used with decoder inputs
                 # last_hidden : last_hidden state of the lstm that has be loaded for the decoder
                 encoder_context_ = cnxt[-1]
@@ -178,7 +179,7 @@ def main(args, config):
                 total_loss += loss.item()
                 
             else:
-                encoded_outs, encoder_context, cnxt, weights = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+                encoded_outs, encoder_context, cnxt, weights = encoder(dialog,encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
 
                 encoder_context_ = cnxt[-1]
                 last_hidden = tuple(h.to(device) for h in encoder_context)
@@ -214,10 +215,10 @@ def main(args, config):
 
             for i, data in enumerate(tqdm(valid_dataloader)):
                 #best_val_loss = None
-                encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
+                dialog, encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
                 
                 if args.modality == "text":
-                    encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+                    encoded_outs, encoder_context, cnxt = encoder(dialog, encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
 
                     encoder_context_ = cnxt[-1]
                     last_hidden = tuple(h.to(device) for h in encoder_context)
@@ -233,7 +234,7 @@ def main(args, config):
                     total_val_tokens += len(decoder_inputs[0])
                     total_val_loss += loss.item()
                 else:
-                    encoded_outs, encoder_context, cnxt, weights = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+                    encoded_outs, encoder_context, cnxt, weights = encoder(dialog, encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
 
                     encoder_context_ = cnxt[-1]
                     last_hidden = tuple(h.to(device) for h in encoder_context)

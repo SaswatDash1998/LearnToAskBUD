@@ -64,13 +64,16 @@ class Decoder_B(nn.Module):
         embedded = self.embed_dropout(embedded)
         last_hidden_0 = last_hidden[0]
         last_hidden_1 = last_hidden[1]
-        
+
         #mixes the grid state encoder hidden state and utterance encoder
         #hidden state to be used as input for LSTM layer here.
-        last_hidden_0 = torch.einsum('ijk,kk->ijk',last_hidden_0, weights)
-        last_hidden_1 = torch.einsum('ijk,kk->ijk',last_hidden_1, weights)
         
-        last_hidden_new = (last_hidden_0, last_hidden_1)
+        last_hidden_0 = last_hidden_0.view(2,300)
+        last_hidden_1 = last_hidden_1.view(2,300)
+        
+        last_hidden_0 = torch.matmul(last_hidden_0, weights)
+        last_hidden_1 = torch.matmul(last_hidden_1, weights)
+        last_hidden_new = (last_hidden_0.view(2,1,300), last_hidden_1.view(2,1,300))
         
         embedded = torch.einsum('ijk,ijl->ijk',embedded, encoder_context)
         rnn_output, hidden = self.rnn(embedded, last_hidden_new)

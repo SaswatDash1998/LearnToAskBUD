@@ -112,9 +112,9 @@ def main(args, config):
 
         for i, data in enumerate(tqdm(test_dataloader)):
             if args.modality == "text":
-                encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
+                dialog, encoder_inputs, decoder_inputs, decoder_outputs, grid_repr_inputs, action_repr_inputs, location_mask = data
 
-                encoded_outs, encoder_context, cnxt = encoder(encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
+                encoded_outs, encoder_context, cnxt = encoder(dialog, encoder_inputs.long().to(device), grid_repr_inputs.squeeze(0).to(device), action_repr_inputs.squeeze(0).to(device), location_mask.squeeze(0).to(device))
 
                 encoder_context_ = cnxt[-1]
                 last_hidden = tuple(h.to(device) for h in encoder_context)
